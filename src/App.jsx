@@ -22,6 +22,7 @@ import { evaluate } from './lib/engine.js'
 import { explorerMoves } from './lib/explorer.js'
 import { groupDeviations, groupKey, buildTree, points } from './lib/stats.js'
 import { load, save } from './lib/storage.js'
+import { SPEEDS, speedOf } from './lib/speed.js'
 import './App.css'
 
 const DEFAULT_SETTINGS = { site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
@@ -34,6 +35,7 @@ export default function App() {
   const [progress, setProgress] = useState(null)
   const [error, setError] = useState('')
   const [filters, setFiltersState] = useState(() => ({
+    speed: 'all',
     color: 'all',
     family: 'all',
     variation: 'all',
@@ -103,7 +105,7 @@ export default function App() {
       // Keep your filters if they still match some of the new games; otherwise start fresh.
       let activeFilters = filters
       if (onlyLast || !applyFilters(list, filters).length) {
-        activeFilters = { color: 'all', family: 'all', variation: 'all', minRating: '', maxRating: '' }
+        activeFilters = { speed: 'all', color: 'all', family: 'all', variation: 'all', minRating: '', maxRating: '' }
         setFilters(activeFilters)
       }
 
@@ -148,9 +150,22 @@ export default function App() {
   }
 
   // ---------------- Filtering and statistics ----------------
+  // How many games of each time control (for the menu)
+  const speeds = useMemo(() => {
+    const counts = countBy(games, speedOf)
+    return SPEEDS.concat('Unknown')
+      .map((sp) => [sp, counts.find(([k]) => k === sp)?.[1] ?? 0])
+      .filter(([, n]) => n > 0)
+  }, [games])
+  // Games matching the time control and colour: the openings menu counts these.
   const byColor = useMemo(
-    () => games.filter((g) => filters.color === 'all' || g.playerColor === filters.color),
-    [games, filters.color],
+    () =>
+      games.filter(
+        (g) =>
+          (filters.speed === 'all' || speedOf(g) === filters.speed) &&
+          (filters.color === 'all' || g.playerColor === filters.color),
+      ),
+    [games, filters.speed, filters.color],
   )
   const families = useMemo(() => countBy(byColor, (g) => familyOf(g.opening.name)), [byColor])
   const variations = useMemo(
@@ -199,7 +214,11 @@ export default function App() {
   const set = (field) => (e) => {
     const value = e.target.value
     const next = { ...filters, [field]: value }
-    if (field === 'color') Object.assign(next, { family: 'all', variation: 'all' })
+    if (field === 'color' || field === 'speed') {
+      // Keep the opening if it still has games with the new setting; otherwise reset it.
+      const stillThere = applyFilters(games, { ...next, variation: 'all' }).length > 0
+      if (!stillThere) Object.assign(next, { family: 'all', variation: 'all' })
+    }
     if (field === 'family') next.variation = 'all'
     setFilters(next)
     setSelectedKey(null)
@@ -244,6 +263,17 @@ export default function App() {
       {games.length > 0 && !singleGame && (
         <>
           <div className="card filters">
+            <label>
+              Time control
+              <select value={filters.speed ?? 'all'} onChange={set('speed')}>
+                <option value="all">All time controls ({games.length})</option>
+                {speeds.map(([name, n]) => (
+                  <option key={name} value={name}>
+                    {name} ({n})
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Colour
               <select value={filters.color} onChange={set('color')}>
@@ -368,6 +398,7 @@ function applyFilters(list, f) {
   const max = Number(f.maxRating) || Infinity
   return list.filter(
     (g) =>
+      (!f.speed || f.speed === 'all' || speedOf(g) === f.speed) &&
       (f.color === 'all' || g.playerColor === f.color) &&
       (f.family === 'all' || familyOf(g.opening.name) === f.family) &&
       (f.variation === 'all' || variationOf(g.opening.name) === f.variation) &&

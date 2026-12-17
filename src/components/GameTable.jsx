@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { severity } from '../lib/analyze.js'
 import { formatEval } from './format.js'
+import { speedOf } from '../lib/speed.js'
 
 const COLUMNS = {
   rating: { label: 'Opponent rating', get: (g) => g.opponentRating ?? -1 },
@@ -42,6 +43,7 @@ export default function GameTable({ games, onPick }) {
               {header('rating')}
               <th>Opponent</th>
               <th>Result</th>
+              <th>Time control</th>
               <th>Variation</th>
               {header('move')}
               <th>Your move</th>
@@ -73,6 +75,7 @@ export default function GameTable({ games, onPick }) {
                   <td>
                     <span className={`result ${g.result}`}>{g.result}</span>
                   </td>
+                  <td className="small">{speedOf(g)}</td>
                   <td>{g.opening.name.split(':')[1]?.trim() || g.opening.name}</td>
                   <td>
                     {d ? `move ${Math.floor(d.ply / 2) + 1}` : '–'}
