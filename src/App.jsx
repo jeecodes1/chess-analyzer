@@ -1,50 +1,79 @@
 // The main screen. It holds the app's "state" (the data that changes while
 // you use it) and passes pieces of it down to smaller components.
-import { useMemo, useState } from 'react'
+//
+// The analysis runs in two phases so that 1000+ games stay fast:
+//   1. Download + opening detection for ALL games. No engine, takes seconds.
+//   2. Stockfish only on the games you are looking at (your chosen opening,
+//      variation and rating range). Results are saved, so each game is only
+//      ever checked once.
+import { useMemo, useRef, useState } from 'react'
 import SettingsForm from './components/SettingsForm.jsx'
 import DeviationDetail from './components/DeviationDetail.jsx'
 import RepertoireTree from './components/RepertoireTree.jsx'
 import LastGameCard from './components/LastGameCard.jsx'
-import { severity } from './lib/analyze.js'
+import RatingBands from './components/RatingBands.jsx'
+import GameTable from './components/GameTable.jsx'
+import { severity, familyOf, variationOf } from './lib/analyze.js'
 import { formatEval } from './components/format.js'
 import { fetchGames, parsePgnText } from './lib/fetchGames.js'
 import { loadBook } from './lib/openings.js'
 import { findDeviation, findDeviationDeep, judgeGame } from './lib/analyze.js'
 import { evaluate } from './lib/engine.js'
 import { explorerMoves } from './lib/explorer.js'
-import { groupDeviations, buildTree, points } from './lib/stats.js'
+import { groupDeviations, groupKey, buildTree, points } from './lib/stats.js'
 import { load, save } from './lib/storage.js'
 import './App.css'
 
-const DEFAULT_SETTINGS = { site: 'lichess', username: '', max: 50, depth: 14, mode: 'book', token: '', pgn: '' }
+const DEFAULT_SETTINGS = { site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
+// Up to this many unchecked games, Stockfish starts by itself. Above it, you press a button.
+const AUTO_LIMIT = 100
 
 export default function App() {
   const [settings, setSettingsState] = useState(() => ({ ...DEFAULT_SETTINGS, ...load('settings', {}) }))
-  const [games, setGames] = useState(() => load('games', []))
+  const [games, setGamesState] = useState(() => load('games', []))
   const [progress, setProgress] = useState(null)
   const [error, setError] = useState('')
-  const [color, setColor] = useState('all')
-  const [family, setFamily] = useState('all')
+  const [filters, setFiltersState] = useState(() => ({
+    color: 'all',
+    family: 'all',
+    variation: 'all',
+    minRating: '',
+    maxRating: '',
+    ...load('filters', {}),
+  }))
   const [sortBy, setSortBy] = useState('cost')
   const [selectedKey, setSelectedKey] = useState(null)
   // true when the user asked for just their most recent game
   const [singleGame, setSingleGame] = useState(() => load('singleGame', false))
+  const stopRef = useRef(false)
+  const detailRef = useRef(null)
 
   const setSettings = (s) => {
     setSettingsState(s)
     save('settings', s)
   }
+  const setFilters = (f) => {
+    setFiltersState(f)
+    save('filters', f)
+  }
+  const setGames = (list) => {
+    setGamesState(list)
+    save('games', list)
+  }
+  // Which settings a game's Stockfish verdict was made with.
+  const judgeKey = `${settings.mode}|${settings.depth}`
 
-  // ---------------- Running the analysis ----------------
+  // ---------------- Phase 1: download and detect openings ----------------
   // onlyLast = true when the "Analyse my last game" button was pressed.
   async function run(onlyLast = false) {
     setError('')
     setSelectedKey(null)
+    stopRef.current = false
     try {
       if (settings.mode === 'deep' && !settings.token)
         throw new Error('The masters database needs a Lichess token. Add one in Advanced settings, or switch theory source.')
 
-      setProgress({ text: 'Downloading your games…', done: 0, total: 0 })
+      setProgress({ text: 'Downloading your games…' })
       let raw =
         settings.site === 'pgn'
           ? parsePgnText(settings.pgn, settings.username)
@@ -53,39 +82,34 @@ export default function App() {
               username: settings.username.trim(),
               // Both sites return newest games first, so asking for 1 game gives the latest one.
               max: onlyLast ? 1 : settings.max,
+              token: settings.token,
+              onProgress: (n) => setProgress({ text: `Downloading your games… ${n} so far` }),
             })
       if (!raw.length) throw new Error('No standard chess games found.')
       if (onlyLast) raw = settings.site === 'pgn' ? raw.slice(-1) : raw.slice(0, 1) // pasted PGN: the last game in the text
+
+      setProgress({ text: `Finding the opening of ${raw.length} games…` })
+      const book = await loadBook()
+      const cache = load('cache', {})
+      const list = raw.map((g) => {
+        const found = findDeviation(g, book)
+        const cached = g.site !== 'PGN' ? cache[`${g.id}|${judgeKey}`] : undefined
+        return cached ? { ...g, ...found, ...cached, judgedWith: judgeKey } : { ...g, ...found }
+      })
+
       setSingleGame(onlyLast)
       save('singleGame', onlyLast)
-      setColor('all')
-      setFamily('all')
-
-      setProgress({ text: 'Loading opening theory…', done: 0, total: raw.length })
-      const book = await loadBook()
-      const explorer = (fen) => explorerMoves(fen, { db: 'masters', token: settings.token })
-
-      // Results from earlier runs, so we never analyse the same game twice.
-      const cache = load('cache', {})
-      const out = []
-      for (let i = 0; i < raw.length; i++) {
-        const g = raw[i]
-        const cacheKey = `${g.id}|${settings.mode}|${settings.depth}`
-        let result = g.site !== 'PGN' ? cache[cacheKey] : undefined
-        if (!result) {
-          const found =
-            settings.mode === 'deep' ? await findDeviationDeep(g, book, explorer) : findDeviation(g, book)
-          const judged = await judgeGame(g, found, evaluate, settings.depth)
-          result = { ...found, judged }
-          if (g.site !== 'PGN') cache[cacheKey] = result
-        }
-        out.push({ ...g, ...result })
-        setProgress({ text: `Analysing game ${i + 1} of ${raw.length}…`, done: i + 1, total: raw.length })
-        if (i % 5 === 4) setGames([...out]) // show results as they arrive
+      setGames(list)
+      // Keep your filters if they still match some of the new games; otherwise start fresh.
+      let activeFilters = filters
+      if (onlyLast || !applyFilters(list, filters).length) {
+        activeFilters = { color: 'all', family: 'all', variation: 'all', minRating: '', maxRating: '' }
+        setFilters(activeFilters)
       }
-      setGames(out)
-      save('games', out)
-      save('cache', trimCache(cache))
+
+      // Small selections: check everything right away.
+      const todo = onlyLast ? list : applyFilters(list, activeFilters)
+      if (onlyLast || todo.filter(needsJudging).length <= AUTO_LIMIT) await judgeGames(todo, list)
     } catch (e) {
       setError(e.message || String(e))
     } finally {
@@ -93,14 +117,54 @@ export default function App() {
     }
   }
 
+  const needsJudging = (g) => g.judgedWith !== judgeKey
+
+  // ---------------- Phase 2: Stockfish on the selected games ----------------
+  async function judgeGames(selection, all = games) {
+    const todo = selection.filter(needsJudging)
+    if (!todo.length) return
+    stopRef.current = false
+    const book = await loadBook()
+    const explorer = (fen) => explorerMoves(fen, { db: 'masters', token: settings.token })
+    const cache = load('cache', {})
+    const byId = new Map(all.map((g) => [g.id, g]))
+    try {
+      for (let i = 0; i < todo.length; i++) {
+        if (stopRef.current) break
+        setProgress({ text: `Stockfish is checking game ${i + 1} of ${todo.length}…`, done: i, total: todo.length, stoppable: true })
+        const g = todo[i]
+        const found = settings.mode === 'deep' ? await findDeviationDeep(g, book, explorer) : findDeviation(g, book)
+        const judged = await judgeGame(g, found, evaluate, settings.depth)
+        const result = { deviation: found.deviation, judged }
+        if (g.site !== 'PGN') cache[`${g.id}|${judgeKey}`] = result
+        byId.set(g.id, { ...g, ...result, judgedWith: judgeKey })
+        if (i % 10 === 9) setGamesState([...byId.values()]) // show results as they arrive
+      }
+    } finally {
+      setGames([...byId.values()])
+      save('cache', trimCache(cache))
+      setProgress(null)
+    }
+  }
+
   // ---------------- Filtering and statistics ----------------
-  const byColor = useMemo(() => games.filter((g) => color === 'all' || g.playerColor === color), [games, color])
-  const families = useMemo(() => {
-    const counts = {}
-    for (const g of byColor) counts[g.family] = (counts[g.family] ?? 0) + 1
-    return Object.entries(counts).sort((a, b) => b[1] - a[1])
-  }, [byColor])
-  const filtered = useMemo(() => byColor.filter((g) => family === 'all' || g.family === family), [byColor, family])
+  const byColor = useMemo(
+    () => games.filter((g) => filters.color === 'all' || g.playerColor === filters.color),
+    [games, filters.color],
+  )
+  const families = useMemo(() => countBy(byColor, (g) => familyOf(g.opening.name)), [byColor])
+  const variations = useMemo(
+    () =>
+      filters.family === 'all'
+        ? []
+        : countBy(
+            byColor.filter((g) => familyOf(g.opening.name) === filters.family),
+            (g) => variationOf(g.opening.name),
+          ),
+    [byColor, filters.family],
+  )
+  const filtered = useMemo(() => applyFilters(games, filters), [games, filters])
+  const unjudged = filtered.filter(needsJudging).length
 
   const groups = useMemo(() => {
     const list = groupDeviations(filtered)
@@ -109,7 +173,9 @@ export default function App() {
         ? b.count * b.avgLoss - a.count * a.avgLoss || b.count - a.count
         : sortBy === 'frequent'
           ? b.count - a.count || b.avgLoss - a.avgLoss
-          : b.avgLoss - a.avgLoss,
+          : sortBy === 'rating'
+            ? (b.avgOpponent ?? 0) - (a.avgOpponent ?? 0)
+            : b.avgLoss - a.avgLoss,
     )
   }, [filtered, sortBy])
 
@@ -117,12 +183,26 @@ export default function App() {
   const selected = groups.find((g) => g.key === selectedKey) ?? groups[0]
 
   const judged = filtered.filter((g) => g.judged)
+  const rated = filtered.filter((g) => g.opponentRating)
   const summary = {
     games: filtered.length,
     score: filtered.length ? Math.round((filtered.reduce((s, g) => s + points(g), 0) / filtered.length) * 100) : 0,
-    youLeft: filtered.filter((g) => g.deviation?.leftBy === 'you').length,
+    avgOpp: rated.length ? Math.round(rated.reduce((s, g) => s + g.opponentRating, 0) / rated.length) : '–',
     avgLeave: judged.length ? (judged.reduce((s, g) => s + g.judged.moveNumber, 0) / judged.length).toFixed(1) : '–',
     mistakes: judged.filter((g) => g.judged.loss >= 100).length,
+  }
+
+  const pickGame = (g) => {
+    setSelectedKey(groupKey(g.judged.fen, g.judged.played.san))
+    detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const set = (field) => (e) => {
+    const value = e.target.value
+    const next = { ...filters, [field]: value }
+    if (field === 'color') Object.assign(next, { family: 'all', variation: 'all' })
+    if (field === 'family') next.variation = 'all'
+    setFilters(next)
+    setSelectedKey(null)
   }
 
   return (
@@ -142,7 +222,14 @@ export default function App() {
 
       {progress && (
         <div className="card progress">
-          <div>{progress.text}</div>
+          <div className="progress-head">
+            <span>{progress.text}</span>
+            {progress.stoppable && (
+              <button className="secondary" onClick={() => (stopRef.current = true)}>
+                Stop
+              </button>
+            )}
+          </div>
           {progress.total > 0 && (
             <div className="bar">
               <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
@@ -159,7 +246,7 @@ export default function App() {
           <div className="card filters">
             <label>
               Colour
-              <select value={color} onChange={(e) => (setColor(e.target.value), setFamily('all'))}>
+              <select value={filters.color} onChange={set('color')}>
                 <option value="all">Both colours</option>
                 <option value="white">As White</option>
                 <option value="black">As Black</option>
@@ -167,7 +254,7 @@ export default function App() {
             </label>
             <label className="grow">
               Opening
-              <select value={family} onChange={(e) => setFamily(e.target.value)}>
+              <select value={filters.family} onChange={set('family')}>
                 <option value="all">All openings ({byColor.length})</option>
                 {families.map(([name, n]) => (
                   <option key={name} value={name}>
@@ -176,13 +263,45 @@ export default function App() {
                 ))}
               </select>
             </label>
+            <label className="grow">
+              Variation
+              <select value={filters.variation} onChange={set('variation')} disabled={filters.family === 'all'}>
+                <option value="all">{filters.family === 'all' ? 'Pick an opening first' : 'All variations'}</option>
+                {variations.map(([name, n]) => (
+                  <option key={name} value={name}>
+                    {name} ({n})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="rating">
+              Opponent rating from
+              <input type="number" value={filters.minRating} onChange={set('minRating')} placeholder="any" step="50" />
+            </label>
+            <label className="rating">
+              to
+              <input type="number" value={filters.maxRating} onChange={set('maxRating')} placeholder="any" step="50" />
+            </label>
           </div>
+
+          {unjudged > 0 && !progress && (
+            <div className="card notice">
+              <span>
+                <b>{unjudged}</b> of the {filtered.length} games in this selection haven't been checked by Stockfish yet
+                (about {Math.max(1, Math.round((unjudged * (settings.mode === 'deep' ? 2.5 : 1)) / 60))} min). Pick an
+                opening and variation first to make it quicker.
+              </span>
+              <button className="primary" onClick={() => judgeGames(filtered)}>
+                Check {unjudged} games with Stockfish
+              </button>
+            </div>
+          )}
 
           <div className="tiles">
             <Tile label="Games" value={summary.games} />
             <Tile label="Your score" value={`${summary.score}%`} />
+            <Tile label="Avg. opponent rating" value={summary.avgOpp} />
             <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
-            <Tile label="Games where you left first" value={summary.youLeft} />
             <Tile label="Mistakes right after theory" value={summary.mistakes} />
           </div>
         </>
@@ -190,7 +309,7 @@ export default function App() {
 
       {games.length > 0 && (
         <>
-          <div className="columns">
+          <div className="columns" ref={detailRef}>
             <div className="card list">
               <div className="list-head">
                 <h2>Your deviation points</h2>
@@ -198,11 +317,13 @@ export default function App() {
                   <option value="cost">Most costly overall</option>
                   <option value="frequent">Most frequent</option>
                   <option value="worst">Worst single move</option>
+                  <option value="rating">Strongest opponents</option>
                 </select>
               </div>
               <p className="muted small">
                 Your first move outside theory in each game. Same position + same move are grouped together.
               </p>
+              {!groups.length && <p className="muted">No games checked by Stockfish in this selection yet.</p>}
               <ol>
                 {groups.map((grp) => (
                   <li key={grp.key}>
@@ -216,7 +337,8 @@ export default function App() {
                       </span>
                       <span className="dev-open">{grp.opening}</span>
                       <span className="dev-meta">
-                        {grp.count}× · {grp.avgLoss < 5 ? 'no loss' : `−${formatEval(grp.avgLoss)}`}{' '}
+                        {grp.count}× · {grp.avgLoss < 5 ? 'no loss' : `−${formatEval(grp.avgLoss)}`}
+                        {grp.avgOpponent ? ` · opp. avg ${grp.avgOpponent}` : ''}{' '}
                         <span className={`badge ${severity(grp.avgLoss)}`}>{severity(grp.avgLoss)}</span>
                       </span>
                     </button>
@@ -227,6 +349,8 @@ export default function App() {
             {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} />}
           </div>
 
+          {!singleGame && <RatingBands games={filtered} />}
+          {!singleGame && <GameTable games={filtered} onPick={pickGame} />}
           {!singleGame && <RepertoireTree tree={tree} />}
         </>
       )}
@@ -239,6 +363,25 @@ export default function App() {
   )
 }
 
+function applyFilters(list, f) {
+  const min = Number(f.minRating) || 0
+  const max = Number(f.maxRating) || Infinity
+  return list.filter(
+    (g) =>
+      (f.color === 'all' || g.playerColor === f.color) &&
+      (f.family === 'all' || familyOf(g.opening.name) === f.family) &&
+      (f.variation === 'all' || variationOf(g.opening.name) === f.variation) &&
+      (!min && max === Infinity ? true : g.opponentRating >= min && g.opponentRating <= max),
+  )
+}
+
+// [["Sicilian Defense", 120], ["French Defense", 80], ...] sorted by count
+function countBy(list, keyOf) {
+  const counts = {}
+  for (const g of list) counts[keyOf(g)] = (counts[keyOf(g)] ?? 0) + 1
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])
+}
+
 function Tile({ label, value }) {
   return (
     <div className="tile">
@@ -248,10 +391,9 @@ function Tile({ label, value }) {
   )
 }
 
-
 // Keep the saved cache from growing forever (localStorage holds about 5 MB).
 function trimCache(cache) {
   const keys = Object.keys(cache)
-  if (keys.length <= 2000) return cache
-  return Object.fromEntries(keys.slice(-2000).map((k) => [k, cache[k]]))
+  if (keys.length <= 3000) return cache
+  return Object.fromEntries(keys.slice(-3000).map((k) => [k, cache[k]]))
 }

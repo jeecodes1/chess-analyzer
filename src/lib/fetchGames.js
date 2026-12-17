@@ -1,28 +1,53 @@
 // Downloading games from the two free public APIs.
 // Both return a common shape so the rest of the app doesn't care where a game
 // came from:
-//   { id, url, site, date, white, black, result, playerColor, moves: [SAN...] }
+//   { id, url, site, date, white, black, whiteRating, blackRating,
+//     opponentRating, myRating, result, playerColor, moves: [SAN...] }
 //   result is from the player's point of view: 'win' | 'loss' | 'draw'
 import { Chess } from 'chess.js'
 
-export async function fetchGames({ site, username, max }) {
-  return site === 'lichess'
-    ? fetchLichess(username, max)
-    : fetchChessCom(username, max)
+// onProgress(n) is called with the number of games downloaded so far.
+export async function fetchGames({ site, username, max, token, onProgress = () => {} }) {
+  const games =
+    site === 'lichess' ? await fetchLichess(username, max, token, onProgress) : await fetchChessCom(username, max, onProgress)
+  return games.map(addRatings)
+}
+
+// Work out "my" rating and the opponent's rating from White/Black.
+function addRatings(g) {
+  const mine = g.playerColor === 'white' ? g.whiteRating : g.blackRating
+  const theirs = g.playerColor === 'white' ? g.blackRating : g.whiteRating
+  return { ...g, myRating: mine ?? null, opponentRating: theirs ?? null }
 }
 
 // ---------- Lichess ----------
 // Docs: https://lichess.org/api#tag/Games/operation/apiGamesUser
 // We ask for "ndjson": one JSON object per line, one line per game.
-async function fetchLichess(username, max) {
+async function fetchLichess(username, max, token, onProgress) {
   const url =
     `https://lichess.org/api/games/user/${encodeURIComponent(username)}` +
-    `?max=${max}&moves=true&opening=false&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence`
-  const res = await fetch(url, { headers: { Accept: 'application/x-ndjson' } })
+    `?max=${max}&moves=true&opening=false&clocks=false&evals=false&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence`
+  // With a Lichess token the download is about 3 times faster.
+  const headers = { Accept: 'application/x-ndjson' }
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await fetch(url, { headers })
   if (res.status === 404) throw new Error(`Lichess user "${username}" not found.`)
   if (res.status === 429) throw new Error('Lichess says we are asking too fast. Wait a minute and try again.')
   if (!res.ok) throw new Error(`Lichess answered with error ${res.status}.`)
-  const text = await res.text()
+  // Lichess sends games one by one as it finds them (about 20-30 per second),
+  // so we read the answer piece by piece and count lines to show progress.
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  let count = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    const chunk = decoder.decode(value, { stream: true })
+    text += chunk
+    for (const ch of chunk) if (ch === '\n') count++
+    onProgress(count)
+  }
   const me = username.toLowerCase()
   const games = []
   for (const line of text.split('\n')) {
@@ -41,6 +66,8 @@ async function fetchLichess(username, max) {
       speed: g.speed,
       white: whiteName,
       black: blackName,
+      whiteRating: g.players.white.rating,
+      blackRating: g.players.black.rating,
       result,
       playerColor,
       moves: g.moves.split(' '),
@@ -54,7 +81,7 @@ async function fetchLichess(username, max) {
 // Chess.com stores games by month. First we get the list of months
 // ("archives"), then we walk backwards from the newest month until we have
 // enough games.
-async function fetchChessCom(username, max) {
+async function fetchChessCom(username, max, onProgress) {
   const user = encodeURIComponent(username.toLowerCase())
   const res = await fetch(`https://api.chess.com/pub/player/${user}/games/archives`)
   if (res.status === 404) throw new Error(`Chess.com user "${username}" not found.`)
@@ -68,6 +95,7 @@ async function fetchChessCom(username, max) {
     const monthRes = await fetch(monthUrl)
     if (!monthRes.ok) continue
     const { games: monthGames } = await monthRes.json()
+    onProgress(games.length)
     // Newest games first
     for (const g of [...monthGames].reverse()) {
       if (games.length >= max) break
@@ -90,6 +118,8 @@ async function fetchChessCom(username, max) {
         speed: g.time_class,
         white: g.white.username,
         black: g.black.username,
+        whiteRating: g.white.rating,
+        blackRating: g.black.rating,
         result,
         playerColor,
         moves: chess.history(),
@@ -129,10 +159,12 @@ export function parsePgnText(text, username) {
       speed: h.TimeControl ?? '',
       white,
       black,
+      whiteRating: Number(h.WhiteElo) || undefined,
+      blackRating: Number(h.BlackElo) || undefined,
       result,
       playerColor,
       moves: chess.history(),
     })
   })
-  return games
+  return games.map(addRatings)
 }

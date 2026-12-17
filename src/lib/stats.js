@@ -5,12 +5,14 @@ import { positionKey } from './positionKey.js'
 export const points = (g) => (g.result === 'win' ? 1 : g.result === 'draw' ? 0.5 : 0)
 
 // Group identical mistakes: same position + same move you played.
+export const groupKey = (fen, san) => `${positionKey(new Chess(fen))}|${san}`
+
 export function groupDeviations(games) {
   const groups = new Map()
   for (const g of games) {
     const j = g.judged
     if (!j) continue
-    const key = `${positionKey(new Chess(j.fen))}|${j.played.san}`
+    const key = groupKey(j.fen, j.played.san)
     const grp = groups.get(key) ?? {
       key,
       fen: j.fen,
@@ -32,8 +34,10 @@ export function groupDeviations(games) {
   }
   return [...groups.values()].map((grp) => {
     const avgLoss = grp.totalLoss / grp.games.length
+    const rated = grp.games.filter((g) => g.opponentRating)
     return {
       ...grp,
+      avgOpponent: rated.length ? Math.round(rated.reduce((s, g) => s + g.opponentRating, 0) / rated.length) : null,
       count: grp.games.length,
       avgLoss,
       score: grp.games.reduce((s, g) => s + points(g), 0) / grp.games.length,

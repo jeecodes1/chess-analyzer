@@ -30,7 +30,7 @@ export default function SettingsForm({ settings, onChange, onRun, onRunLast, run
         {settings.site !== 'pgn' && (
           <label>
             Number of games
-            <input type="number" min="5" max="500" value={settings.max} onChange={set('max')} />
+            <input type="number" min="1" max="5000" value={settings.max} onChange={set('max')} />
           </label>
         )}
         <button type="submit" className="primary" disabled={running}>

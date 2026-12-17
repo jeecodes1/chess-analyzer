@@ -24,6 +24,11 @@ function uciToSan(fen, uci) {
   }
 }
 
+// Opening names look like "Sicilian Defense: Najdorf Variation, English Attack".
+// family = the part before ':', variation = the first part after it.
+export const familyOf = (name) => name.split(':')[0].trim()
+export const variationOf = (name) => name.split(':')[1]?.split(',')[0].trim() || 'Main line'
+
 // Step 1 (no engine): replay the game against the book.
 export function findDeviation(game, book) {
   const chess = new Chess()
@@ -60,7 +65,8 @@ export function findDeviation(game, book) {
 
   return {
     opening,
-    family: opening.name.split(':')[0],
+    family: familyOf(opening.name),
+    variation: variationOf(opening.name),
     deviation,
   }
 }
