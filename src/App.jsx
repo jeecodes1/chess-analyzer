@@ -242,7 +242,7 @@ export default function App() {
     <div className="app">
       <header>
         <div>
-          <h1>♞ Opening Mistakes Analyzer</h1>
+          <h1>♞ Learn opening from your mistakes</h1>
           <p>Find where your games leave opening theory, and what it costs you.</p>
         </div>
         <ThemePicker settings={settings} onChange={setSettings} />
