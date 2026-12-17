@@ -13,6 +13,7 @@ import { evaluate } from '../lib/engine.js'
 import { explainDeviation } from '../lib/explain.js'
 import { severity } from '../lib/analyze.js'
 import { formatEval } from './format.js'
+import OpeningIdea from './OpeningIdea.jsx'
 
 export default function DeviationDetail({ group, token, boardTheme, depth = 14 }) {
   // The moves on the board: the game up to the deviation, plus any moves you
@@ -275,6 +276,11 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14 }
           </>
         )}
       </div>
+
+      <details className="about-opening" open>
+        <summary>About this opening</summary>
+        <OpeningIdea name={group.opening} games={group.games} compact />
+      </details>
 
       <ExplorerPanel state={explorer} />
 

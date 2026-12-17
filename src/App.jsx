@@ -25,6 +25,7 @@ import { load, save } from './lib/storage.js'
 import { SPEEDS, speedOf } from './lib/speed.js'
 import ThemePicker from './components/ThemePicker.jsx'
 import Recap from './components/Recap.jsx'
+import OpeningIdea from './components/OpeningIdea.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -341,6 +342,13 @@ export default function App() {
                 Check {unjudged} games with Stockfish
               </button>
             </div>
+          )}
+
+          {filters.family !== 'all' && filtered.length > 0 && (
+            <OpeningIdea
+              name={filters.variation === 'all' ? filters.family : `${filters.family}: ${filters.variation}`}
+              games={filtered}
+            />
           )}
 
           {filtered.length > 0 && (
