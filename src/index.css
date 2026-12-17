@@ -44,3 +44,20 @@ button, input, select, textarea { font: inherit; }
   --bg: #e6efe6; --card: #ffffff; --ink: #1d2b1f; --muted: #5d6f60; --line: #cddccd;
   --accent: #2f7d4a; --accent-ink: #fff; --blue: #2b6a8f; --field: #fbfdfb; --hover: #f0f6f0; --active-bg: #e1f0e5;
 }
+
+/* ---------- "Year in review": loud gradients, huge type ---------- */
+:root[data-theme='recap'] {
+  --bg: #0d0221; --card: rgba(255, 255, 255, 0.06); --ink: #ffffff; --muted: #c9bfe0; --line: rgba(255, 255, 255, 0.14);
+  --accent: #ff3d7f; --accent-ink: #fff; --blue: #7de2ff; --red: #ff5a5a; --green: #b6ff3b; --yellow: #ffd23f; --orange: #ff9f1c;
+  --field: rgba(0, 0, 0, 0.35); --hover: rgba(255, 255, 255, 0.08); --active-bg: rgba(255, 61, 127, 0.18);
+  color-scheme: dark;
+  font-family: Montserrat, system-ui, sans-serif;
+}
+:root[data-theme='recap'] body {
+  background:
+    radial-gradient(60vw 60vw at 100% 0%, rgba(255, 61, 127, 0.35), transparent 60%),
+    radial-gradient(55vw 55vw at 0% 30%, rgba(124, 58, 237, 0.45), transparent 60%),
+    radial-gradient(50vw 50vw at 80% 90%, rgba(182, 255, 59, 0.18), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}

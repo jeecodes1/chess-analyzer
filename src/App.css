@@ -113,3 +113,54 @@ button.more { margin-top: 12px; }
 .board-select { display: flex; align-items: center; gap: 6px; }
 .swatch { display: grid; grid-template-columns: 1fr 1fr; width: 26px; height: 26px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); flex: none; }
 .swatch i { display: block; }
+
+/* Year-in-review theme: bigger, bolder everything */
+[data-theme='recap'] header h1 { font-size: clamp(34px, 6vw, 64px); font-weight: 900; line-height: 1.02; letter-spacing: -0.02em;
+  background: linear-gradient(90deg, #ff3d7f, #ffd23f 45%, #b6ff3b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme='recap'] header p { font-size: 18px; font-weight: 600; }
+[data-theme='recap'] h2 { font-size: 24px; font-weight: 900; letter-spacing: -0.01em; }
+[data-theme='recap'] .card { border-radius: 22px; backdrop-filter: blur(8px); }
+[data-theme='recap'] .tile { border-radius: 22px; border: 0; color: #120024; }
+[data-theme='recap'] .tile-value { font-size: 44px; font-weight: 900; letter-spacing: -0.03em; }
+[data-theme='recap'] .tile-label { color: inherit; opacity: 0.8; font-weight: 700; }
+[data-theme='recap'] .tile:nth-child(5n + 1) { background: #ff3d7f; }
+[data-theme='recap'] .tile:nth-child(5n + 2) { background: #b6ff3b; }
+[data-theme='recap'] .tile:nth-child(5n + 3) { background: #7de2ff; }
+[data-theme='recap'] .tile:nth-child(5n + 4) { background: #ffd23f; }
+[data-theme='recap'] .tile:nth-child(5n + 5) { background: #c39bff; }
+[data-theme='recap'] button.primary, [data-theme='recap'] button.secondary { border-radius: 999px; padding: 10px 22px; font-weight: 800; }
+[data-theme='recap'] button.primary { background: linear-gradient(90deg, #ff3d7f, #ff7a3d); }
+[data-theme='recap'] .dev-move { font-size: 20px; font-weight: 900; }
+[data-theme='recap'] .wdb .w { background: #fff; }
+
+/* ---------- The story-style recap ---------- */
+.recap-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  background: linear-gradient(120deg, #7c3aed, #ff3d7f 60%, #ff9f1c); color: #fff; border: 0; }
+.recap-cta b { font-size: 22px; font-weight: 900; display: block; }
+.recap-cta button { background: #fff; color: #1a0033; border: 0; border-radius: 999px; padding: 12px 24px; font-weight: 900; font-size: 16px; cursor: pointer; }
+.story { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(5, 0, 15, 0.85); }
+.slide { position: relative; width: min(440px, 100vw); height: min(780px, 100dvh); border-radius: 26px; overflow: hidden;
+  padding: 64px 28px 36px; display: flex; flex-direction: column; color: #fff; font-family: Montserrat, system-ui, sans-serif; cursor: pointer; user-select: none; }
+@media (max-width: 480px) { .slide { border-radius: 0; } }
+.slide .bars { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 4px; }
+.slide .bars span { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
+.slide .bars span i { display: block; height: 100%; background: #fff; }
+.slide .bars span.done i { width: 100%; }
+.slide .bars span.now i { animation: fill 6s linear forwards; }
+@keyframes fill { from { width: 0 } to { width: 100% } }
+.slide .close { position: absolute; top: 24px; right: 14px; z-index: 2; background: none; border: 0; color: #fff; font-size: 28px; cursor: pointer; line-height: 1; }
+.slide .kicker { font-size: 18px; font-weight: 800; opacity: 0.9; margin-top: 8px; }
+.slide .big { font-size: clamp(52px, 15vw, 92px); font-weight: 900; line-height: 0.95; letter-spacing: -0.04em; margin: 18px 0 10px; word-break: break-word; }
+.slide .mid { font-size: clamp(30px, 8vw, 44px); font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; margin: 18px 0 10px; }
+.slide .sub { font-size: 18px; font-weight: 600; line-height: 1.35; }
+.slide ol { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: n; }
+.slide ol li { counter-increment: n; display: flex; gap: 12px; align-items: baseline; font-size: 20px; font-weight: 800; margin: 10px 0; }
+.slide ol li::before { content: counter(n); font-size: 30px; font-weight: 900; width: 26px; }
+.slide ol li small { margin-left: auto; font-weight: 600; opacity: 0.8; font-size: 15px; }
+.slide .foot { margin-top: auto; font-size: 13px; font-weight: 700; opacity: 0.75; }
+.slide .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.slide .grid2 div { background: rgba(0, 0, 0, 0.22); border-radius: 16px; padding: 14px; }
+.slide .grid2 b { display: block; font-size: 34px; font-weight: 900; }
+.slide .blob { position: absolute; border-radius: 50%; filter: blur(2px); opacity: 0.55; pointer-events: none; }
+.slide > :not(.blob):not(.bars):not(.close) { position: relative; }
+@media (prefers-reduced-motion: reduce) { .slide .bars span.now i { animation: none; width: 100%; } }

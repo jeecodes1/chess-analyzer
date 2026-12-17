@@ -2,6 +2,7 @@
 // live in index.css under [data-theme="..."]. A board theme is the two square
 // colours of the chess board.
 export const PAGE_THEMES = {
+  recap: 'Year in review',
   light: 'Light',
   dark: 'Dark',
   midnight: 'Midnight blue',
@@ -29,5 +30,5 @@ export function boardImage({ light, dark }) {
 }
 
 export function applyPageTheme(theme) {
-  document.documentElement.dataset.theme = theme in PAGE_THEMES ? theme : 'light'
+  document.documentElement.dataset.theme = theme in PAGE_THEMES ? theme : 'recap'
 }

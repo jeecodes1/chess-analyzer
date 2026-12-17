@@ -24,15 +24,23 @@ import { groupDeviations, groupKey, buildTree, points } from './lib/stats.js'
 import { load, save } from './lib/storage.js'
 import { SPEEDS, speedOf } from './lib/speed.js'
 import ThemePicker from './components/ThemePicker.jsx'
+import Recap from './components/Recap.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
-const DEFAULT_SETTINGS = { theme: 'light', board: 'brown', site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
+const DEFAULT_SETTINGS = { themeVersion: 2, theme: 'recap', board: 'brown', site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
 // Up to this many unchecked games, Stockfish starts by itself. Above it, you press a button.
 const AUTO_LIMIT = 100
 
 export default function App() {
-  const [settings, setSettingsState] = useState(() => ({ ...DEFAULT_SETTINGS, ...load('settings', {}) }))
+  const [settings, setSettingsState] = useState(() => {
+    const stored = load('settings', {})
+    const saved = { ...DEFAULT_SETTINGS, ...stored }
+    // One-time switch to the new "Year in review" look for people who used the old default.
+    if (stored.themeVersion !== 2) Object.assign(saved, { theme: 'recap', themeVersion: 2 })
+    return saved
+  })
+  const [showRecap, setShowRecap] = useState(false)
   const [games, setGamesState] = useState(() => load('games', []))
   const [progress, setProgress] = useState(null)
   const [error, setError] = useState('')
@@ -333,6 +341,19 @@ export default function App() {
                 Check {unjudged} games with Stockfish
               </button>
             </div>
+          )}
+
+          {filtered.length > 0 && (
+            <div className="card recap-cta">
+              <div>
+                <b>Your openings, reviewed</b>
+                {filtered.length} games, told as a story.
+              </div>
+              <button onClick={() => setShowRecap(true)}>▶ Play your recap</button>
+            </div>
+          )}
+          {showRecap && (
+            <Recap games={filtered} username={settings.username} onClose={() => setShowRecap(false)} />
           )}
 
           <div className="tiles">
