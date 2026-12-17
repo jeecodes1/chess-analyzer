@@ -1,0 +1,67 @@
+// Turning a list of analysed games into the numbers shown on screen.
+import { Chess } from 'chess.js'
+import { positionKey } from './positionKey.js'
+
+export const points = (g) => (g.result === 'win' ? 1 : g.result === 'draw' ? 0.5 : 0)
+
+// Group identical mistakes: same position + same move you played.
+export function groupDeviations(games) {
+  const groups = new Map()
+  for (const g of games) {
+    const j = g.judged
+    if (!j) continue
+    const key = `${positionKey(new Chess(j.fen))}|${j.played.san}`
+    const grp = groups.get(key) ?? {
+      key,
+      fen: j.fen,
+      line: j.line,
+      moveNumber: j.moveNumber,
+      color: g.playerColor,
+      played: j.played,
+      best: j.best,
+      bookMoves: j.bookMoves,
+      leftBy: g.deviation?.leftBy,
+      family: g.family,
+      opening: g.opening.name,
+      games: [],
+      totalLoss: 0,
+    }
+    grp.games.push(g)
+    grp.totalLoss += j.loss
+    groups.set(key, grp)
+  }
+  return [...groups.values()].map((grp) => {
+    const avgLoss = grp.totalLoss / grp.games.length
+    return {
+      ...grp,
+      count: grp.games.length,
+      avgLoss,
+      score: grp.games.reduce((s, g) => s + points(g), 0) / grp.games.length,
+    }
+  })
+}
+
+// A tree of the moves you actually played, with how you scored in each line.
+export function buildTree(games, maxPly = 12) {
+  const root = { san: 'Start', count: 0, points: 0, children: new Map() }
+  for (const g of games) {
+    let node = root
+    node.count++
+    node.points += points(g)
+    for (const san of g.moves.slice(0, maxPly)) {
+      if (!node.children.has(san)) node.children.set(san, { san, count: 0, points: 0, children: new Map() })
+      node = node.children.get(san)
+      node.count++
+      node.points += points(g)
+    }
+  }
+  return root
+}
+
+export function sanToUci(fen, san) {
+  try {
+    return new Chess(fen).move(san).lan
+  } catch {
+    return null
+  }
+}
