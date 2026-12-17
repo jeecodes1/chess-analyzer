@@ -405,7 +405,7 @@ export default function App() {
                 ))}
               </ol>
             </div>
-            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} />}
+            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} />}
           </div>
 
           {!singleGame && <RatingBands games={filtered} />}

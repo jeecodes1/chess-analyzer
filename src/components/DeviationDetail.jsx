@@ -5,10 +5,12 @@ import { Chess } from 'chess.js'
 import Board from './Board.jsx'
 import { sanToUci } from '../lib/stats.js'
 import { explorerMoves } from '../lib/explorer.js'
+import { evaluate } from '../lib/engine.js'
+import { explainDeviation } from '../lib/explain.js'
 import { severity } from '../lib/analyze.js'
 import { formatEval } from './format.js'
 
-export default function DeviationDetail({ group, token, boardTheme }) {
+export default function DeviationDetail({ group, token, boardTheme, depth = 14 }) {
   // How many half-moves into the line the board is showing.
   const [ply, setPly] = useState(group.line.length)
   const [explorer, setExplorer] = useState({ status: 'idle' })
@@ -32,6 +34,36 @@ export default function DeviationDetail({ group, token, boardTheme }) {
     if (group.played.uci !== group.best.uci) a.push({ uci: group.played.uci, brush: 'red' })
     return a
   }, [group, atDeviation])
+
+  // Plain-English explanation. Stockfish looks at the position again to get
+  // its full lines (the saved results only keep the best move).
+  const [explanation, setExplanation] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const clamp = (x) => Math.max(-1000, Math.min(1000, x))
+      const best = await evaluate(group.fen, depth)
+      const after = new Chess(group.fen)
+      after.move({ from: group.played.uci.slice(0, 2), to: group.played.uci.slice(2, 4), promotion: group.played.uci[4] })
+      const reply = await evaluate(after.fen(), depth)
+      const bestUci = best.bestMove ?? group.best.uci
+      const bestSan = new Chess(group.fen).move({ from: bestUci.slice(0, 2), to: bestUci.slice(2, 4), promotion: bestUci[4] }).san
+      const result = explainDeviation({
+        fen: group.fen,
+        played: group.played,
+        best: { san: bestSan, uci: bestUci },
+        bookMoves: group.bookMoves,
+        bestLine: best.pv,
+        replyLine: reply.pv,
+        before: clamp(best.score),
+        after: clamp(-reply.score),
+      })
+      if (!cancelled) setExplanation(result)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [group, depth])
 
   // Ask the Lichess explorer what masters play here (only with a token).
   useEffect(() => {
@@ -96,6 +128,27 @@ export default function DeviationDetail({ group, token, boardTheme }) {
           {group.leftBy === 'nobody' && 'Known theory had just ended; this was your first move on your own.'}
         </li>
       </ul>
+
+      <div className="explain">
+        <h3>Why?</h3>
+        {!explanation ? (
+          <p className="muted small">Stockfish is looking at this position…</p>
+        ) : (
+          <>
+            <p>
+              {explanation.intro} {explanation.verdict}
+            </p>
+            {explanation.why.length > 0 && (
+              <ul>
+                {explanation.why.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            )}
+            {explanation.bestSentence && <p className="better">{explanation.bestSentence}</p>}
+          </>
+        )}
+      </div>
 
       <ExplorerPanel state={explorer} />
 
