@@ -16,6 +16,8 @@ label small { font-weight: 400; color: var(--muted); max-width: 420px; }
 input, select, textarea { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-weight: 400; }
 textarea.pgn { width: 100%; margin-top: 12px; font-family: ui-monospace, monospace; font-size: 12px; }
 button.primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; padding: 9px 18px; font-weight: 600; cursor: pointer; }
+button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+button.secondary:disabled { opacity: 0.6; cursor: wait; }
 button.primary:disabled { opacity: 0.6; cursor: wait; }
 button.link { background: none; border: 0; color: var(--muted); padding: 0; margin-top: 12px; cursor: pointer; }
 .advanced { margin-top: 12px; align-items: flex-start; }
@@ -90,3 +92,5 @@ button.link { background: none; border: 0; color: var(--muted); padding: 0; marg
 .score.bad { color: var(--red); }
 
 footer { margin-top: 24px; text-align: center; }
+.last-game .players { font-size: 18px; font-weight: 700; }
+.last-game .verdict { font-size: 16px; margin: 8px 0 0; }

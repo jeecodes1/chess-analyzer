@@ -1,7 +1,7 @@
 // The form at the top: where your games come from and how deep to analyse.
 import { useState } from 'react'
 
-export default function SettingsForm({ settings, onChange, onRun, running }) {
+export default function SettingsForm({ settings, onChange, onRun, onRunLast, running }) {
   const [showAdvanced, setShowAdvanced] = useState(false)
   const set = (field) => (e) =>
     onChange({ ...settings, [field]: e.target.type === 'number' ? Number(e.target.value) : e.target.value })
@@ -35,6 +35,18 @@ export default function SettingsForm({ settings, onChange, onRun, running }) {
         )}
         <button type="submit" className="primary" disabled={running}>
           {running ? 'Analysing…' : 'Analyse my games'}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={running}
+          title={settings.site === 'pgn' ? 'Analyses the last game in the pasted text' : 'Analyses only your most recent game'}
+          onClick={(e) => {
+            // Use the browser's own check that the username box is filled in.
+            if (e.currentTarget.form.reportValidity()) onRunLast()
+          }}
+        >
+          Analyse my last game
         </button>
       </div>
 

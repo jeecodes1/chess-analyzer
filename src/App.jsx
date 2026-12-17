@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import SettingsForm from './components/SettingsForm.jsx'
 import DeviationDetail from './components/DeviationDetail.jsx'
 import RepertoireTree from './components/RepertoireTree.jsx'
+import LastGameCard from './components/LastGameCard.jsx'
 import { severity } from './lib/analyze.js'
 import { formatEval } from './components/format.js'
 import { fetchGames, parsePgnText } from './lib/fetchGames.js'
@@ -26,6 +27,8 @@ export default function App() {
   const [family, setFamily] = useState('all')
   const [sortBy, setSortBy] = useState('cost')
   const [selectedKey, setSelectedKey] = useState(null)
+  // true when the user asked for just their most recent game
+  const [singleGame, setSingleGame] = useState(() => load('singleGame', false))
 
   const setSettings = (s) => {
     setSettingsState(s)
@@ -33,7 +36,8 @@ export default function App() {
   }
 
   // ---------------- Running the analysis ----------------
-  async function run() {
+  // onlyLast = true when the "Analyse my last game" button was pressed.
+  async function run(onlyLast = false) {
     setError('')
     setSelectedKey(null)
     try {
@@ -41,11 +45,21 @@ export default function App() {
         throw new Error('The masters database needs a Lichess token. Add one in Advanced settings, or switch theory source.')
 
       setProgress({ text: 'Downloading your games…', done: 0, total: 0 })
-      const raw =
+      let raw =
         settings.site === 'pgn'
           ? parsePgnText(settings.pgn, settings.username)
-          : await fetchGames({ site: settings.site, username: settings.username.trim(), max: settings.max })
+          : await fetchGames({
+              site: settings.site,
+              username: settings.username.trim(),
+              // Both sites return newest games first, so asking for 1 game gives the latest one.
+              max: onlyLast ? 1 : settings.max,
+            })
       if (!raw.length) throw new Error('No standard chess games found.')
+      if (onlyLast) raw = settings.site === 'pgn' ? raw.slice(-1) : raw.slice(0, 1) // pasted PGN: the last game in the text
+      setSingleGame(onlyLast)
+      save('singleGame', onlyLast)
+      setColor('all')
+      setFamily('all')
 
       setProgress({ text: 'Loading opening theory…', done: 0, total: raw.length })
       const book = await loadBook()
@@ -118,7 +132,13 @@ export default function App() {
         <p>Find where your games leave opening theory, and what it costs you.</p>
       </header>
 
-      <SettingsForm settings={settings} onChange={setSettings} onRun={run} running={!!progress} />
+      <SettingsForm
+        settings={settings}
+        onChange={setSettings}
+        onRun={() => run(false)}
+        onRunLast={() => run(true)}
+        running={!!progress}
+      />
 
       {progress && (
         <div className="card progress">
@@ -132,7 +152,9 @@ export default function App() {
       )}
       {error && <div className="card error">{error}</div>}
 
-      {games.length > 0 && (
+      {games.length > 0 && singleGame && <LastGameCard game={games[0]} />}
+
+      {games.length > 0 && !singleGame && (
         <>
           <div className="card filters">
             <label>
@@ -163,7 +185,11 @@ export default function App() {
             <Tile label="Games where you left first" value={summary.youLeft} />
             <Tile label="Mistakes right after theory" value={summary.mistakes} />
           </div>
+        </>
+      )}
 
+      {games.length > 0 && (
+        <>
           <div className="columns">
             <div className="card list">
               <div className="list-head">
@@ -201,7 +227,7 @@ export default function App() {
             {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} />}
           </div>
 
-          <RepertoireTree tree={tree} />
+          {!singleGame && <RepertoireTree tree={tree} />}
         </>
       )}
 
