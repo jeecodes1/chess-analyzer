@@ -6,7 +6,7 @@
 //   2. Stockfish only on the games you are looking at (your chosen opening,
 //      variation and rating range). Results are saved, so each game is only
 //      ever checked once.
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import SettingsForm from './components/SettingsForm.jsx'
 import DeviationDetail from './components/DeviationDetail.jsx'
 import RepertoireTree from './components/RepertoireTree.jsx'
@@ -23,9 +23,11 @@ import { explorerMoves } from './lib/explorer.js'
 import { groupDeviations, groupKey, buildTree, points } from './lib/stats.js'
 import { load, save } from './lib/storage.js'
 import { SPEEDS, speedOf } from './lib/speed.js'
+import ThemePicker from './components/ThemePicker.jsx'
+import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
-const DEFAULT_SETTINGS = { site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
+const DEFAULT_SETTINGS = { theme: 'light', board: 'brown', site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
 // Up to this many unchecked games, Stockfish starts by itself. Above it, you press a button.
 const AUTO_LIMIT = 100
 
@@ -49,6 +51,9 @@ export default function App() {
   const [singleGame, setSingleGame] = useState(() => load('singleGame', false))
   const stopRef = useRef(false)
   const detailRef = useRef(null)
+
+  // Whenever the theme setting changes, recolour the page.
+  useEffect(() => applyPageTheme(settings.theme), [settings.theme])
 
   const setSettings = (s) => {
     setSettingsState(s)
@@ -227,8 +232,11 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>♞ Opening Mistakes Analyzer</h1>
-        <p>Find where your games leave opening theory, and what it costs you.</p>
+        <div>
+          <h1>♞ Opening Mistakes Analyzer</h1>
+          <p>Find where your games leave opening theory, and what it costs you.</p>
+        </div>
+        <ThemePicker settings={settings} onChange={setSettings} />
       </header>
 
       <SettingsForm
@@ -376,7 +384,7 @@ export default function App() {
                 ))}
               </ol>
             </div>
-            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} />}
+            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} />}
           </div>
 
           {!singleGame && <RatingBands games={filtered} />}

@@ -8,7 +8,7 @@ import { explorerMoves } from '../lib/explorer.js'
 import { severity } from '../lib/analyze.js'
 import { formatEval } from './format.js'
 
-export default function DeviationDetail({ group, token }) {
+export default function DeviationDetail({ group, token, boardTheme }) {
   // How many half-moves into the line the board is showing.
   const [ply, setPly] = useState(group.line.length)
   const [explorer, setExplorer] = useState({ status: 'idle' })
@@ -55,7 +55,7 @@ export default function DeviationDetail({ group, token }) {
       </h2>
       <p className="muted">{group.opening}</p>
 
-      <Board fen={fen} orientation={group.color} arrows={arrows} lastMove={lastMove} />
+      <Board fen={fen} orientation={group.color} arrows={arrows} lastMove={lastMove} theme={boardTheme} />
 
       <div className="line">
         <button className={ply === 0 ? 'chip active' : 'chip'} onClick={() => setPly(0)}>

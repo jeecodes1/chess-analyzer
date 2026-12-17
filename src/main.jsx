@@ -2,6 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { applyPageTheme } from './lib/themes.js'
+import { load } from './lib/storage.js'
+
+// Apply the saved theme before the first paint, so the page doesn't flash.
+applyPageTheme(load('settings', {}).theme)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

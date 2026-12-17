@@ -6,9 +6,10 @@ import { Chessground } from '@lichess-org/chessground'
 import '@lichess-org/chessground/assets/chessground.base.css'
 import '@lichess-org/chessground/assets/chessground.brown.css'
 import '@lichess-org/chessground/assets/chessground.cburnett.css'
+import { BOARD_THEMES, boardImage } from '../lib/themes.js'
 
 // arrows: [{ uci: 'e2e4', brush: 'green' | 'red' | 'blue' | 'yellow' }]
-export default function Board({ fen, orientation = 'white', arrows = [], lastMove }) {
+export default function Board({ fen, orientation = 'white', arrows = [], lastMove, theme = 'brown' }) {
   const el = useRef(null)
   const api = useRef(null)
 
@@ -33,6 +34,15 @@ export default function Board({ fen, orientation = 'white', arrows = [], lastMov
       },
     })
   }, [fen, orientation, arrows, lastMove])
+
+  // Paint the squares in the chosen board colours.
+  useEffect(() => {
+    const colours = BOARD_THEMES[theme] ?? BOARD_THEMES.brown
+    const board = el.current?.querySelector('cg-board')
+    if (!board) return
+    board.style.backgroundColor = colours.light
+    board.style.backgroundImage = boardImage(colours)
+  }, [theme])
 
   return (
     <div className="board-wrap">

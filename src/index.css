@@ -11,6 +11,10 @@
   --yellow: #b7950b;
   --green: #2e8b57;
   --blue: #2f6db5;
+  --field: #ffffff;
+  --hover: #faf8f3;
+  --active-bg: #f2f7f3;
+  color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -20,3 +24,23 @@
 body { margin: 0; }
 a { color: var(--blue); }
 button, input, select, textarea { font: inherit; }
+
+/* ---------- Themes: each one only changes the colour variables ---------- */
+:root[data-theme='dark'] {
+  --bg: #161512; --card: #262421; --ink: #e8e6e3; --muted: #9a9894; --line: #3a3835;
+  --accent: #629924; --accent-ink: #fff; --blue: #6ea8ff; --red: #e0574a; --green: #6cc070;
+  --field: #1e1d1b; --hover: #2f2d2a; --active-bg: #2e3a24; color-scheme: dark;
+}
+:root[data-theme='midnight'] {
+  --bg: #0e1726; --card: #16223a; --ink: #e6ecf5; --muted: #95a3ba; --line: #263552;
+  --accent: #3b82f6; --accent-ink: #fff; --blue: #7fb2ff; --red: #f06a5e; --green: #4cc38a;
+  --field: #101a2d; --hover: #1c2a47; --active-bg: #1b3157; color-scheme: dark;
+}
+:root[data-theme='wood'] {
+  --bg: #e9dcc6; --card: #f8f1e4; --ink: #3b2a1a; --muted: #7a6650; --line: #d9c7a8;
+  --accent: #8b5a2b; --accent-ink: #fff; --blue: #6b4a9e; --field: #fffaf1; --hover: #f1e6d2; --active-bg: #efe0c6;
+}
+:root[data-theme='forest'] {
+  --bg: #e6efe6; --card: #ffffff; --ink: #1d2b1f; --muted: #5d6f60; --line: #cddccd;
+  --accent: #2f7d4a; --accent-ink: #fff; --blue: #2b6a8f; --field: #fbfdfb; --hover: #f0f6f0; --active-bg: #e1f0e5;
+}

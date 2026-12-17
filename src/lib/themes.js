@@ -1,0 +1,33 @@
+// Themes. A page theme is a set of colours for the website; the actual values
+// live in index.css under [data-theme="..."]. A board theme is the two square
+// colours of the chess board.
+export const PAGE_THEMES = {
+  light: 'Light',
+  dark: 'Dark',
+  midnight: 'Midnight blue',
+  wood: 'Wood',
+  forest: 'Forest',
+}
+
+export const BOARD_THEMES = {
+  brown: { name: 'Brown', light: '#f0d9b5', dark: '#b58863' },
+  blue: { name: 'Blue', light: '#dee3e6', dark: '#8ca2ad' },
+  green: { name: 'Green', light: '#ffffdd', dark: '#86a666' },
+  grey: { name: 'Grey', light: '#d9d9d9', dark: '#a6a6a6' },
+  purple: { name: 'Purple', light: '#e9e1f5', dark: '#9b7fbf' },
+  coral: { name: 'Coral', light: '#f5e1d7', dark: '#d97a5c' },
+  night: { name: 'Night', light: '#8d9aa8', dark: '#4a5866' },
+}
+
+// A tiny 8x8 checkerboard picture, used as the board's background.
+export function boardImage({ light, dark }) {
+  let squares = ''
+  for (let r = 0; r < 8; r++)
+    for (let f = 0; f < 8; f++) if ((r + f) % 2 === 1) squares += `<rect x="${f}" y="${r}" width="1" height="1"/>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="${light}"/><g fill="${dark}">${squares}</g></svg>`
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`
+}
+
+export function applyPageTheme(theme) {
+  document.documentElement.dataset.theme = theme in PAGE_THEMES ? theme : 'light'
+}
