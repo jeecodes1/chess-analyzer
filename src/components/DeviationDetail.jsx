@@ -1,8 +1,12 @@
-// The right-hand panel: a board showing one deviation point, the moves that
-// led there (click any move to step through), and what theory plays instead.
-import { useEffect, useMemo, useState } from 'react'
+// The right-hand panel: a playable board showing one deviation point, the
+// moves that led there (click any move to step through), live engine
+// evaluation, and what theory plays instead.
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
 import Board from './Board.jsx'
+import EvalBar from './EvalBar.jsx'
+import { scoreText } from '../lib/evalScore.js'
+import { analyse, stopAnalysis } from '../lib/liveEngine.js'
 import { sanToUci } from '../lib/stats.js'
 import { explorerMoves } from '../lib/explorer.js'
 import { evaluate } from '../lib/engine.js'
@@ -11,29 +15,92 @@ import { severity } from '../lib/analyze.js'
 import { formatEval } from './format.js'
 
 export default function DeviationDetail({ group, token, boardTheme, depth = 14 }) {
-  // How many half-moves into the line the board is showing.
+  // The moves on the board: the game up to the deviation, plus any moves you
+  // try yourself. `ply` = how many of them are currently played on the board.
+  const [moves, setMoves] = useState(group.line)
   const [ply, setPly] = useState(group.line.length)
   const [explorer, setExplorer] = useState({ status: 'idle' })
+  const [live, setLive] = useState(null) // the always-on engine's latest lines
 
   // Position and last move for the currently selected ply.
   const { fen, lastMove } = useMemo(() => {
     const c = new Chess()
     let last
-    for (const san of group.line.slice(0, ply)) {
+    for (const san of moves.slice(0, ply)) {
       const m = c.move(san)
       last = [m.from, m.to]
     }
     return { fen: c.fen(), lastMove: last }
-  }, [group, ply])
+  }, [moves, ply])
 
-  const atDeviation = ply === group.line.length
+  // You moved a piece on the board (or clicked an engine line).
+  const onMove = useCallback(
+    (uci) => {
+      let san
+      try {
+        san = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san
+      } catch {
+        return
+      }
+      // Same move as the one already next in the list: just step forward.
+      if (moves[ply] === san) return setPly(ply + 1)
+      setMoves([...moves.slice(0, ply), san])
+      setPly(ply + 1)
+    },
+    [fen, moves, ply],
+  )
+
+  // Keep the engine connected: re-analyse every time the position changes.
+  useEffect(() => {
+    setLive(null)
+    analyse(fen, (update) => update.fen === fen && setLive(update))
+  }, [fen])
+  useEffect(() => () => stopAnalysis(), [])
+
+  // Left/right arrow keys step through the moves.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return
+      if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1))
+      if (e.key === 'ArrowRight') setPly((p) => Math.min(moves.length, p + 1))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [moves.length])
+
+  const onOriginalLine = moves.slice(0, ply).every((san, i) => group.line[i] === san)
+  const atDeviation = onOriginalLine && ply === group.line.length
+  const explored = moves.length !== group.line.length || !onOriginalLine
   const arrows = useMemo(() => {
-    if (!atDeviation) return []
-    const a = group.bookMoves.map((san) => ({ uci: sanToUci(group.fen, san), brush: 'blue' }))
-    a.push({ uci: group.best.uci, brush: 'green' })
-    if (group.played.uci !== group.best.uci) a.push({ uci: group.played.uci, brush: 'red' })
-    return a
-  }, [group, atDeviation])
+    if (atDeviation) {
+      const a = group.bookMoves.map((san) => ({ uci: sanToUci(group.fen, san), brush: 'blue' }))
+      a.push({ uci: group.best.uci, brush: 'green' })
+      if (group.played.uci !== group.best.uci) a.push({ uci: group.played.uci, brush: 'red' })
+      return a
+    }
+    // Anywhere else: the live engine's favourite move.
+    const top = live?.lines?.[0]?.pv?.[0]
+    return top ? [{ uci: top, brush: 'paleGreen' }] : []
+  }, [group, atDeviation, live])
+
+  // Engine lines in normal notation, e.g. "Nf3 Nc6 Bb5"
+  const engineLines = useMemo(() => {
+    if (!live) return []
+    return live.lines.map((l) => {
+      const c = new Chess(fen)
+      const sans = []
+      for (const uci of l.pv.slice(0, 10)) {
+        try {
+          sans.push(c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san)
+        } catch {
+          break
+        }
+      }
+      return { ...l, sans }
+    })
+  }, [live, fen])
+  const startNumber = Number(fen.split(' ')[5])
+  const whiteToMove = fen.split(' ')[1] === 'w'
 
   // Plain-English explanation. Stockfish looks at the position again to get
   // its full lines (the saved results only keep the best move).
@@ -87,19 +154,78 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14 }
       </h2>
       <p className="muted">{group.opening}</p>
 
-      <Board fen={fen} orientation={group.color} arrows={arrows} lastMove={lastMove} theme={boardTheme} />
+      <div className="board-row">
+        <EvalBar score={live?.lines?.[0]} orientation={group.color} />
+        <Board
+          fen={fen}
+          orientation={group.color}
+          arrows={arrows}
+          lastMove={lastMove}
+          theme={boardTheme}
+          onMove={onMove}
+        />
+        <EvalBar score={live?.lines?.[0]} orientation={group.color} />
+      </div>
+
+      <div className="engine">
+        <div className="engine-head">
+          <span>
+            <span className={`live-dot ${live ? 'on' : ''}`} /> Stockfish {live ? `· depth ${live.lines[0].depth}` : '· thinking…'}
+          </span>
+          <span className="muted small">Drag pieces to try your own moves</span>
+        </div>
+        {engineLines.map((l, i) => (
+          <button key={i} className="engine-line" onClick={() => l.pv[0] && onMove(l.pv[0])} title="Play this move">
+            <b className="engine-score">{scoreText(l)}</b>
+            <span>
+              {l.sans.map((san, k) => {
+                const p = (whiteToMove ? 0 : 1) + k // 0 = White's move at startNumber
+                const moveNumber = startNumber + Math.floor(p / 2)
+                const num = p % 2 === 0 ? `${moveNumber}. ` : k === 0 ? `${moveNumber}... ` : ''
+                return (
+                  <span key={k}>
+                    {num}
+                    {san}{' '}
+                  </span>
+                )
+              })}
+            </span>
+          </button>
+        ))}
+      </div>
 
       <div className="line">
         <button className={ply === 0 ? 'chip active' : 'chip'} onClick={() => setPly(0)}>
           Start
         </button>
-        {group.line.map((san, i) => (
-          <button key={i} className={ply === i + 1 ? 'chip active' : 'chip'} onClick={() => setPly(i + 1)}>
+        {moves.map((san, i) => (
+          <button
+            key={i}
+            className={`chip ${ply === i + 1 ? 'active' : ''} ${group.line[i] !== san || i >= group.line.length ? 'variation' : ''}`}
+            onClick={() => setPly(i + 1)}
+          >
             {i % 2 === 0 ? `${i / 2 + 1}. ` : ''}
             {san}
           </button>
         ))}
-        <span className="chip next">→ you played {group.played.san}</span>
+        {!explored && <span className="chip next">→ you played {group.played.san}</span>}
+        <button className="chip" onClick={() => setPly(Math.max(0, ply - 1))} aria-label="Back">
+          ◀
+        </button>
+        <button className="chip" onClick={() => setPly(Math.min(moves.length, ply + 1))} aria-label="Forward">
+          ▶
+        </button>
+        {explored && (
+          <button
+            className="chip reset"
+            onClick={() => {
+              setMoves(group.line)
+              setPly(group.line.length)
+            }}
+          >
+            ↺ Back to the game
+          </button>
+        )}
       </div>
 
       <ul className="legend">
