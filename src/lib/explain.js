@@ -173,6 +173,10 @@ export function explainDeviation({ fen, played, best, bookMoves = [], bestLine =
     // --- 2. Hanging pieces ---
     const was = new Set(hanging(afterBest, me).map((p) => p.square))
     if (reply) was.add(reply.slice(2, 4)) // already said: the reply takes it
+    // A piece that just captured something of equal or higher value is only
+    // being traded, not given away.
+    const playedMove = new Chess(fen).move({ from: played.uci.slice(0, 2), to: played.uci.slice(2, 4), promotion: played.uci[4] })
+    if (playedMove.captured && VALUE[playedMove.captured] >= VALUE[playedMove.piece]) was.add(playedMove.to)
     for (const p of hanging(afterPlayed, me).filter((p) => !was.has(p.square)).slice(0, 2)) {
       const by = afterPlayed.get(p.by)
       why.push(`It leaves your ${NAME[p.type]} on ${p.square} loose: the ${NAME[by.type]} on ${p.by} can take it.`)
