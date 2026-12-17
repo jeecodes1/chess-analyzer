@@ -47,13 +47,15 @@ export function groupDeviations(games) {
 
 // A tree of the moves you actually played, with how you scored in each line.
 export function buildTree(games, maxPly = 12) {
-  const root = { san: 'Start', count: 0, points: 0, children: new Map() }
+  // Each node remembers its moves from the start (path), for the mini boards.
+  const root = { san: 'Start', path: [], count: 0, points: 0, children: new Map() }
   for (const g of games) {
     let node = root
     node.count++
     node.points += points(g)
     for (const san of g.moves.slice(0, maxPly)) {
-      if (!node.children.has(san)) node.children.set(san, { san, count: 0, points: 0, children: new Map() })
+      if (!node.children.has(san))
+        node.children.set(san, { san, path: [...node.path, san], count: 0, points: 0, children: new Map() })
       node = node.children.get(san)
       node.count++
       node.points += points(g)

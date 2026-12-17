@@ -15,8 +15,11 @@ let current = null // { fen, turn }
 let pending = null // the position to start once the engine has stopped
 let searching = false
 let lines = []
+let positionsAnalysed = 0 // for the counter under the board
+export const liveCount = () => positionsAnalysed
 
 function start(pos) {
+  positionsAnalysed++
   current = pos
   lines = []
   searching = true

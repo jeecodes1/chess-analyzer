@@ -14,8 +14,9 @@ import { explainDeviation } from '../lib/explain.js'
 import { severity } from '../lib/analyze.js'
 import { formatEval } from './format.js'
 import OpeningIdea from './OpeningIdea.jsx'
+import AnalysisCounter from './AnalysisCounter.jsx'
 
-export default function DeviationDetail({ group, token, boardTheme, depth = 14 }) {
+export default function DeviationDetail({ group, token, boardTheme, depth = 14, allGames = [] }) {
   // The moves on the board: the game up to the deviation, plus any moves you
   // try yourself. `ply` = how many of them are currently played on the board.
   const [moves, setMoves] = useState(group.line)
@@ -167,6 +168,8 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14 }
         />
         <EvalBar score={live?.lines?.[0]} orientation={group.color} />
       </div>
+
+      <AnalysisCounter games={allGames} />
 
       <div className="engine">
         <div className="engine-head">

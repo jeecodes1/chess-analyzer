@@ -26,6 +26,7 @@ import { SPEEDS, speedOf } from './lib/speed.js'
 import ThemePicker from './components/ThemePicker.jsx'
 import Recap from './components/Recap.jsx'
 import OpeningIdea from './components/OpeningIdea.jsx'
+import TopRepertoires from './components/TopRepertoires.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -364,6 +365,14 @@ export default function App() {
             <Recap games={filtered} username={settings.username} onClose={() => setShowRecap(false)} />
           )}
 
+          <TopRepertoires
+            games={games.filter((g) => !filters.speed || filters.speed === 'all' || speedOf(g) === filters.speed)}
+            onPick={(color, family) => {
+              setFilters({ ...filters, color, family, variation: 'all' })
+              setSelectedKey(null)
+            }}
+          />
+
           <div className="tiles">
             <Tile label="Games" value={summary.games} />
             <Tile label="Your score" value={`${summary.score}%`} />
@@ -413,12 +422,18 @@ export default function App() {
                 ))}
               </ol>
             </div>
-            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} />}
+            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />}
           </div>
 
           {!singleGame && <RatingBands games={filtered} />}
           {!singleGame && <GameTable games={filtered} onPick={pickGame} />}
-          {!singleGame && <RepertoireTree tree={tree} />}
+          {!singleGame && (
+            <RepertoireTree
+              tree={tree}
+              orientation={filters.color === 'black' ? 'black' : 'white'}
+              boardTheme={settings.board}
+            />
+          )}
         </>
       )}
 
