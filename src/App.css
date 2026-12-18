@@ -57,7 +57,7 @@ button.link { background: none; border: 0; color: var(--muted); padding: 0; marg
 
 .line { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
 .chip { border: 1px solid var(--line); background: var(--field); color: var(--ink); border-radius: 4px; padding: 2px 6px; font-size: 13px; cursor: pointer; }
-.chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .chip.next { color: var(--red); border-style: dashed; cursor: default; }
 
 .legend { list-style: none; padding: 0; margin: 8px 0; }
@@ -290,3 +290,46 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .freq-family.opened { grid-column: 1 / -1; }
 .freq-family.opened ul { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .explain .compare { font-weight: 600; border-top: 1px dashed rgba(127,127,127,.4); padding-top: 8px; }
+
+/* ---------- Charcoal / Neon / Cyberpunk page details ---------- */
+[data-theme='charcoal'] .card { border-radius: 10px; box-shadow: none; }
+[data-theme='charcoal'] h1, [data-theme='charcoal'] h2 { font-weight: 600; letter-spacing: 0.01em; }
+
+[data-theme='neon'] .card { border: 1px solid var(--line); box-shadow: 0 0 18px rgba(0, 255, 213, 0.12), inset 0 0 12px rgba(255, 43, 214, 0.05); }
+[data-theme='neon'] header h1 { color: #fff; text-shadow: 0 0 6px #00ffd5, 0 0 18px #00ffd5, 0 0 36px #ff2bd6; }
+[data-theme='neon'] h2 { color: #00ffd5; text-shadow: 0 0 8px rgba(0, 255, 213, 0.6); }
+[data-theme='neon'] button.primary { box-shadow: 0 0 12px #00ffd5; }
+[data-theme='neon'] .tile { border: 1px solid #ff2bd6; box-shadow: 0 0 14px rgba(255, 43, 214, 0.35); }
+[data-theme='neon'] .tile-value { color: #ff2bd6; text-shadow: 0 0 10px #ff2bd6; }
+
+[data-theme='cyberpunk'] header h1, [data-theme='cyberpunk'] h2 { font-family: Orbitron, Rajdhani, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
+[data-theme='cyberpunk'] header h1 { color: #fcee0a; text-shadow: 3px 3px 0 #ff2a6d, -2px -2px 0 #00f0ff; }
+[data-theme='cyberpunk'] h2 { color: #00f0ff; }
+[data-theme='cyberpunk'] .card { border: 1px solid var(--line); border-left: 3px solid #fcee0a;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); border-radius: 0; }
+[data-theme='cyberpunk'] button.primary { border-radius: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+[data-theme='cyberpunk'] .tile { border-radius: 0; border: 1px solid #00f0ff; background: rgba(0, 240, 255, 0.06); }
+[data-theme='cyberpunk'] .tile-value { color: #fcee0a; font-family: Orbitron, sans-serif; }
+
+/* ---------- Piece styles for the dark boards ---------- */
+/* Charcoal: like the screenshot, light-grey white pieces and black pieces with a white outline. */
+.pieces-outline piece.white { filter: brightness(0.86); }
+.pieces-outline piece.black { filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff); }
+/* Neon: cyan glow for White, pink glow for Black. */
+.pieces-neon piece.white { filter: drop-shadow(0 0 2px #00ffd5) drop-shadow(0 0 5px #00ffd5); }
+.pieces-neon piece.black { filter: drop-shadow(0 0 0.8px #ff2bd6) drop-shadow(0 0 1px #ff2bd6) drop-shadow(0 0 5px #ff2bd6); }
+/* Cyberpunk: yellow for White, magenta for Black. */
+.pieces-cyber piece.white { filter: sepia(1) saturate(6) hue-rotate(5deg) brightness(1.1) drop-shadow(0 0 3px #fcee0a); }
+.pieces-cyber piece.black { filter: drop-shadow(0 0 0.8px #ff2a6d) drop-shadow(0 0 1px #ff2a6d) drop-shadow(0 0 1px #ff2a6d) drop-shadow(0 0 5px #ff2a6d); }
+.pieces-neon .board, .pieces-neon cg-container { box-shadow: 0 0 16px rgba(0, 255, 213, 0.35); }
+.pieces-cyber .board { outline: 1px solid #00f0ff; box-shadow: 0 0 18px rgba(255, 42, 109, 0.35); }
+
+[data-theme='charcoal'] .recap-cta { background: #1b1c1f; border: 1px solid #3a3c40; color: #ececec; }
+[data-theme='charcoal'] .recap-cta button { background: #ececec; color: #111; }
+[data-theme='neon'] .recap-cta { background: #000; border: 1px solid #ff2bd6; box-shadow: 0 0 20px rgba(255, 43, 214, 0.45), inset 0 0 20px rgba(0, 255, 213, 0.12); }
+[data-theme='neon'] .recap-cta b { color: #ff2bd6; text-shadow: 0 0 10px #ff2bd6; }
+[data-theme='neon'] .recap-cta button { background: #00ffd5; color: #000; box-shadow: 0 0 14px #00ffd5; }
+[data-theme='cyberpunk'] .recap-cta { background: linear-gradient(100deg, #fcee0a 0%, #fcee0a 55%, #ff2a6d 100%); color: #0b0716; border-left: 0; }
+[data-theme='cyberpunk'] .recap-cta b { font-family: Orbitron, sans-serif; text-transform: uppercase; }
+[data-theme='cyberpunk'] .recap-cta button { background: #0b0716; color: #fcee0a; border-radius: 0; }

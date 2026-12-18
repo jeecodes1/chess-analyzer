@@ -78,7 +78,7 @@ export default function Board({ fen, orientation = 'white', arrows = [], lastMov
   }, [theme])
 
   return (
-    <div className="board-wrap">
+    <div className={`board-wrap pieces-${(BOARD_THEMES[theme] ?? BOARD_THEMES.brown).pieces ?? 'normal'}`}>
       <div ref={el} className="board" />
     </div>
   )

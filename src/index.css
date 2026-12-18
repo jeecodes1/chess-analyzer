@@ -61,3 +61,34 @@ button, input, select, textarea { font: inherit; }
     var(--bg);
   background-attachment: fixed;
 }
+
+/* ---------- Charcoal: near-black, grey and white, very minimal ---------- */
+:root[data-theme='charcoal'] {
+  --bg: #0f1011; --card: #18191b; --ink: #ececec; --muted: #8e9196; --line: #2a2c2f;
+  --accent: #f2f2f2; --accent-ink: #111; --blue: #c9d1d9; --red: #e5676b; --green: #9fd8a5; --yellow: #e6d27a; --orange: #e0a15a;
+  --field: #111214; --hover: #222427; --active-bg: #26282c; color-scheme: dark;
+}
+
+/* ---------- Neon & black: pure black with glowing neon edges ---------- */
+:root[data-theme='neon'] {
+  --bg: #000000; --card: #07070a; --ink: #f4f4ff; --muted: #8b8ba6; --line: rgba(0, 255, 213, 0.28);
+  --accent: #00ffd5; --accent-ink: #000; --blue: #00c2ff; --red: #ff2bd6; --green: #39ff14; --yellow: #fff01f; --orange: #ff8a00;
+  --field: #000; --hover: rgba(0, 255, 213, 0.08); --active-bg: rgba(255, 43, 214, 0.15); color-scheme: dark;
+}
+
+/* ---------- Cyberpunk: night-city yellow, cyan and magenta ---------- */
+:root[data-theme='cyberpunk'] {
+  --bg: #0b0716; --card: rgba(20, 12, 40, 0.88); --ink: #e9f9ff; --muted: #9a8fbf; --line: rgba(0, 240, 255, 0.3);
+  --accent: #fcee0a; --accent-ink: #0b0716; --blue: #00f0ff; --red: #ff2a6d; --green: #05ffa1; --yellow: #fcee0a; --orange: #ff9a1f;
+  --field: rgba(0, 0, 0, 0.5); --hover: rgba(0, 240, 255, 0.08); --active-bg: rgba(255, 42, 109, 0.18); color-scheme: dark;
+  font-family: Rajdhani, system-ui, sans-serif;
+}
+:root[data-theme='cyberpunk'] body {
+  background:
+    linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(60vw 50vw at 100% 0%, rgba(255, 42, 109, 0.28), transparent 60%),
+    radial-gradient(60vw 50vw at 0% 100%, rgba(0, 240, 255, 0.2), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}

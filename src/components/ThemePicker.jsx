@@ -1,5 +1,5 @@
 // The two theme menus at the top right, with a small preview of each board.
-import { PAGE_THEMES, BOARD_THEMES } from '../lib/themes.js'
+import { PAGE_THEMES, BOARD_THEMES, MATCHING_BOARD } from '../lib/themes.js'
 
 export default function ThemePicker({ settings, onChange }) {
   const board = BOARD_THEMES[settings.board] ?? BOARD_THEMES.brown
@@ -7,7 +7,10 @@ export default function ThemePicker({ settings, onChange }) {
     <div className="theme-picker">
       <label>
         Theme
-        <select value={settings.theme} onChange={(e) => onChange({ ...settings, theme: e.target.value })}>
+        <select value={settings.theme} onChange={(e) => {
+            const theme = e.target.value
+            onChange({ ...settings, theme, board: MATCHING_BOARD[theme] ?? settings.board })
+          }}>
           {Object.entries(PAGE_THEMES).map(([id, name]) => (
             <option key={id} value={id}>
               {name}

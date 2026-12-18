@@ -8,7 +8,13 @@ export const PAGE_THEMES = {
   midnight: 'Midnight blue',
   wood: 'Wood',
   forest: 'Forest',
+  charcoal: 'Charcoal',
+  neon: 'Neon & black',
+  cyberpunk: 'Cyberpunk',
 }
+
+// Picking one of these page themes also switches the board to its partner.
+export const MATCHING_BOARD = { charcoal: 'charcoal', neon: 'neon', cyberpunk: 'cyber' }
 
 export const BOARD_THEMES = {
   brown: { name: 'Brown', light: '#f0d9b5', dark: '#b58863' },
@@ -18,6 +24,11 @@ export const BOARD_THEMES = {
   purple: { name: 'Purple', light: '#e9e1f5', dark: '#9b7fbf' },
   coral: { name: 'Coral', light: '#f5e1d7', dark: '#d97a5c' },
   night: { name: 'Night', light: '#8d9aa8', dark: '#4a5866' },
+  // Dark boards. "pieces" picks a piece style in App.css, so the black
+  // pieces stay visible on dark squares.
+  charcoal: { name: 'Charcoal', light: '#36383b', dark: '#1d1e20', pieces: 'outline' },
+  neon: { name: 'Neon', light: '#141414', dark: '#000000', pieces: 'neon' },
+  cyber: { name: 'Cyberpunk', light: '#2a1f4a', dark: '#120b26', pieces: 'cyber' },
 }
 
 // A tiny 8x8 checkerboard picture, used as the board's background.

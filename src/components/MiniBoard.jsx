@@ -29,7 +29,7 @@ export default function MiniBoard({ moves = [], orientation = 'white', theme = '
   }
   return (
     <div
-      className="mini-board cg-wrap"
+      className={`mini-board cg-wrap pieces-${colours.pieces ?? 'normal'}`}
       style={{ width: size, height: size, backgroundImage: boardImage(colours) }}
       aria-label={`Position after ${moves.join(' ') || 'the start'}`}
       role="img"
