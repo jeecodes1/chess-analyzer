@@ -266,3 +266,21 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .freq-row:hover { background: rgba(127,127,127,.12); }
 .freq-text { line-height: 1.4; min-width: 0; }
 .freq-count { font-weight: 800; color: var(--accent, #e74c3c); }
+
+/* Click-to-open sections */
+.fold { padding: 0; }
+.fold > summary {
+  cursor: pointer; list-style: none; padding: 14px 18px; font-weight: 700; font-size: 1.05rem;
+  display: flex; align-items: center; gap: 10px;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: '▸'; transition: transform .15s; }
+.fold[open] > summary::before { transform: rotate(90deg); }
+.fold-body { padding: 0 6px 6px; }
+.fold-body > .card, .fold-body > .tiles { margin: 0; box-shadow: none; border: none; background: transparent; }
+.fold-body > .card > h2:first-child { display: none; }
+
+/* Board on the left, engine lines and explanation on the right */
+.detail-cols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.detail-info > .engine:first-child { margin-top: 12px; }
+@media (max-width: 900px) { .detail-cols { grid-template-columns: 1fr; } }

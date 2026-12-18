@@ -358,12 +358,6 @@ export default function App() {
             </div>
           )}
 
-          {filters.family !== 'all' && filtered.length > 0 && (
-            <OpeningIdea
-              name={filters.variation === 'all' ? filters.family : `${filters.family}: ${filters.variation}`}
-              games={filtered}
-            />
-          )}
 
           {filtered.length > 0 && (
             <div className="card recap-cta">
@@ -381,6 +375,16 @@ export default function App() {
           <TopRepertoires games={bySpeed} onPick={pickOpening} />
           <SuccessRates games={bySpeed} onPick={pickOpening} />
 
+          {filters.family !== 'all' && filtered.length > 0 && (
+            <Fold title={`About the ${filters.variation === 'all' ? filters.family : filters.variation}`}>
+              <OpeningIdea
+                name={filters.variation === 'all' ? filters.family : `${filters.family}: ${filters.variation}`}
+                games={filtered}
+              />
+            </Fold>
+          )}
+
+          <Fold title="Summary numbers">
           <div className="tiles">
             <Tile label="Games" value={summary.games} />
             <Tile label="Your score" value={`${summary.score}%`} />
@@ -388,6 +392,7 @@ export default function App() {
             <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
             <Tile label="Mistakes right after theory" value={summary.mistakes} />
           </div>
+          </Fold>
         </>
       )}
 
@@ -403,7 +408,11 @@ export default function App() {
               }}
             />
           )}
-          <div className="columns" ref={detailRef}>
+          <div ref={detailRef}>
+            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />}
+          </div>
+
+          <Fold title={`All deviation points (${groups.length})`}>
             <div className="card list">
               <div className="list-head">
                 <h2>Your deviation points</h2>
@@ -440,17 +449,26 @@ export default function App() {
                 ))}
               </ol>
             </div>
-            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />}
-          </div>
+          </Fold>
 
-          {!singleGame && <RatingBands games={filtered} />}
-          {!singleGame && <GameTable games={filtered} onPick={pickGame} />}
           {!singleGame && (
-            <RepertoireTree
-              tree={tree}
-              orientation={filters.color === 'black' ? 'black' : 'white'}
-              boardTheme={settings.board}
-            />
+            <Fold title="Results by opponent rating">
+              <RatingBands games={filtered} />
+            </Fold>
+          )}
+          {!singleGame && (
+            <Fold title={`All games (${filtered.length})`}>
+              <GameTable games={filtered} onPick={pickGame} />
+            </Fold>
+          )}
+          {!singleGame && (
+            <Fold title="Your repertoire tree">
+              <RepertoireTree
+                tree={tree}
+                orientation={filters.color === 'black' ? 'black' : 'white'}
+                boardTheme={settings.board}
+              />
+            </Fold>
           )}
         </>
       )}
@@ -460,6 +478,16 @@ export default function App() {
         opening explorer · Engine: Stockfish 19 (WASM) · Everything runs in your browser.
       </footer>
     </div>
+  )
+}
+
+// A section that stays closed until you click its title.
+function Fold({ title, children }) {
+  return (
+    <details className="card fold">
+      <summary>{title}</summary>
+      <div className="fold-body">{children}</div>
+    </details>
   )
 }
 

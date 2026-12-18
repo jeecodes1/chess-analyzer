@@ -156,151 +156,156 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
       </h2>
       <p className="muted">{group.opening}</p>
 
-      <div className="board-row">
-        <EvalBar score={live?.lines?.[0]} orientation={group.color} />
-        <Board
-          fen={fen}
-          orientation={group.color}
-          arrows={arrows}
-          lastMove={lastMove}
-          theme={boardTheme}
-          onMove={onMove}
-        />
-        <EvalBar score={live?.lines?.[0]} orientation={group.color} />
-      </div>
+      <div className="detail-cols">
+        <div className="detail-board">
+          <div className="board-row">
+            <EvalBar score={live?.lines?.[0]} orientation={group.color} />
+            <Board
+              fen={fen}
+              orientation={group.color}
+              arrows={arrows}
+              lastMove={lastMove}
+              theme={boardTheme}
+              onMove={onMove}
+            />
+            <EvalBar score={live?.lines?.[0]} orientation={group.color} />
+          </div>
 
-      <AnalysisCounter games={allGames} />
-
-      <div className="engine">
-        <div className="engine-head">
-          <span>
-            <span className={`live-dot ${live ? 'on' : ''}`} /> Stockfish {live ? `· depth ${live.lines[0].depth}` : '· thinking…'}
-          </span>
-          <span className="muted small">Drag pieces to try your own moves</span>
-        </div>
-        {engineLines.map((l, i) => (
-          <button key={i} className="engine-line" onClick={() => l.pv[0] && onMove(l.pv[0])} title="Play this move">
-            <b className="engine-score">{scoreText(l)}</b>
-            <span>
-              {l.sans.map((san, k) => {
-                const p = (whiteToMove ? 0 : 1) + k // 0 = White's move at startNumber
-                const moveNumber = startNumber + Math.floor(p / 2)
-                const num = p % 2 === 0 ? `${moveNumber}. ` : k === 0 ? `${moveNumber}... ` : ''
-                return (
-                  <span key={k}>
-                    {num}
-                    {san}{' '}
-                  </span>
-                )
-              })}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      <div className="line">
-        <button className={ply === 0 ? 'chip active' : 'chip'} onClick={() => setPly(0)}>
-          Start
-        </button>
-        {moves.map((san, i) => (
-          <button
-            key={i}
-            className={`chip ${ply === i + 1 ? 'active' : ''} ${group.line[i] !== san || i >= group.line.length ? 'variation' : ''}`}
-            onClick={() => setPly(i + 1)}
-          >
-            {i % 2 === 0 ? `${i / 2 + 1}. ` : ''}
-            {san}
-          </button>
-        ))}
-        {!explored && <span className="chip next">→ you played {group.played.san}</span>}
-        <button className="chip" onClick={() => setPly(Math.max(0, ply - 1))} aria-label="Back">
-          ◀
-        </button>
-        <button className="chip" onClick={() => setPly(Math.min(moves.length, ply + 1))} aria-label="Forward">
-          ▶
-        </button>
-        {explored && (
-          <button
-            className="chip reset"
-            onClick={() => {
-              setMoves(group.line)
-              setPly(group.line.length)
-            }}
-          >
-            ↺ Back to the game
-          </button>
-        )}
-      </div>
-
-      <ul className="legend">
-        <li>
-          <span className="dot red" /> You played <b>{group.played.san}</b> ({group.count}× in your games)
-        </li>
-        <li>
-          <span className="dot green" />{' '}
-          {group.best.uci === group.played.uci ? (
-            <>This is also Stockfish's top choice. Well played.</>
-          ) : (
-            <>
-              Stockfish prefers <b>{group.best.san}</b>
-              {group.avgLoss >= 5 && <> — your move costs about {formatEval(group.avgLoss)} pawns</>}
-            </>
-          )}
-        </li>
-        {group.bookMoves.length > 0 && (
-          <li>
-            <span className="dot blue" /> Theory here: <b>{group.bookMoves.join(', ')}</b>
-          </li>
-        )}
-        <li className="muted">
-          {group.leftBy === 'you' && 'You were the one who left theory here.'}
-          {group.leftBy === 'opponent' && 'Your opponent left theory on the move before; this was your reply.'}
-          {group.leftBy === 'nobody' && 'Known theory had just ended; this was your first move on your own.'}
-        </li>
-      </ul>
-
-      <div className="explain">
-        <h3>Why?</h3>
-        {!explanation ? (
-          <p className="muted small">Stockfish is looking at this position…</p>
-        ) : (
-          <>
-            <p>
-              {explanation.intro} {explanation.verdict}
-            </p>
-            {explanation.why.length > 0 && (
-              <ul>
-                {explanation.why.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
+          <AnalysisCounter games={allGames} />
+          <div className="line">
+            <button className={ply === 0 ? 'chip active' : 'chip'} onClick={() => setPly(0)}>
+              Start
+            </button>
+            {moves.map((san, i) => (
+              <button
+                key={i}
+                className={`chip ${ply === i + 1 ? 'active' : ''} ${group.line[i] !== san || i >= group.line.length ? 'variation' : ''}`}
+                onClick={() => setPly(i + 1)}
+              >
+                {i % 2 === 0 ? `${i / 2 + 1}. ` : ''}
+                {san}
+              </button>
+            ))}
+            {!explored && <span className="chip next">→ you played {group.played.san}</span>}
+            <button className="chip" onClick={() => setPly(Math.max(0, ply - 1))} aria-label="Back">
+              ◀
+            </button>
+            <button className="chip" onClick={() => setPly(Math.min(moves.length, ply + 1))} aria-label="Forward">
+              ▶
+            </button>
+            {explored && (
+              <button
+                className="chip reset"
+                onClick={() => {
+                  setMoves(group.line)
+                  setPly(group.line.length)
+                }}
+              >
+                ↺ Back to the game
+              </button>
             )}
-            {explanation.bestSentence && <p className="better">{explanation.bestSentence}</p>}
-          </>
-        )}
-      </div>
+          </div>
 
-      <details className="about-opening" open>
-        <summary>About this opening</summary>
-        <OpeningIdea name={group.opening} games={group.games} compact />
-      </details>
+        </div>
+        <div className="detail-info">
+          <div className="engine">
+            <div className="engine-head">
+              <span>
+                <span className={`live-dot ${live ? 'on' : ''}`} /> Stockfish {live ? `· depth ${live.lines[0].depth}` : '· thinking…'}
+              </span>
+              <span className="muted small">Drag pieces to try your own moves</span>
+            </div>
+            {engineLines.map((l, i) => (
+              <button key={i} className="engine-line" onClick={() => l.pv[0] && onMove(l.pv[0])} title="Play this move">
+                <b className="engine-score">{scoreText(l)}</b>
+                <span>
+                  {l.sans.map((san, k) => {
+                    const p = (whiteToMove ? 0 : 1) + k // 0 = White's move at startNumber
+                    const moveNumber = startNumber + Math.floor(p / 2)
+                    const num = p % 2 === 0 ? `${moveNumber}. ` : k === 0 ? `${moveNumber}... ` : ''
+                    return (
+                      <span key={k}>
+                        {num}
+                        {san}{' '}
+                      </span>
+                    )
+                  })}
+                </span>
+              </button>
+            ))}
+          </div>
 
-      <ExplorerPanel state={explorer} />
-
-      <details className="games-list">
-        <summary>Games with this position ({group.count})</summary>
-        <ul>
-          {group.games.map((g) => (
-            <li key={g.id}>
-              <a href={g.url} target="_blank" rel="noreferrer">
-                {g.white} vs {g.black}
-              </a>{' '}
-              <span className={`result ${g.result}`}>{g.result}</span>{' '}
-              <span className="muted">{g.date ? new Date(g.date).toLocaleDateString() : ''}</span>
+          <ul className="legend">
+            <li>
+              <span className="dot red" /> You played <b>{group.played.san}</b> ({group.count}× in your games)
             </li>
-          ))}
-        </ul>
-      </details>
+            <li>
+              <span className="dot green" />{' '}
+              {group.best.uci === group.played.uci ? (
+                <>This is also Stockfish's top choice. Well played.</>
+              ) : (
+                <>
+                  Stockfish prefers <b>{group.best.san}</b>
+                  {group.avgLoss >= 5 && <> — your move costs about {formatEval(group.avgLoss)} pawns</>}
+                </>
+              )}
+            </li>
+            {group.bookMoves.length > 0 && (
+              <li>
+                <span className="dot blue" /> Theory here: <b>{group.bookMoves.join(', ')}</b>
+              </li>
+            )}
+            <li className="muted">
+              {group.leftBy === 'you' && 'You were the one who left theory here.'}
+              {group.leftBy === 'opponent' && 'Your opponent left theory on the move before; this was your reply.'}
+              {group.leftBy === 'nobody' && 'Known theory had just ended; this was your first move on your own.'}
+            </li>
+          </ul>
+
+          <div className="explain">
+            <h3>Why?</h3>
+            {!explanation ? (
+              <p className="muted small">Stockfish is looking at this position…</p>
+            ) : (
+              <>
+                <p>
+                  {explanation.intro} {explanation.verdict}
+                </p>
+                {explanation.why.length > 0 && (
+                  <ul>
+                    {explanation.why.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                )}
+                {explanation.bestSentence && <p className="better">{explanation.bestSentence}</p>}
+              </>
+            )}
+          </div>
+
+          <details className="about-opening">
+            <summary>About this opening</summary>
+            <OpeningIdea name={group.opening} games={group.games} compact />
+          </details>
+
+          <ExplorerPanel state={explorer} />
+
+          <details className="games-list">
+            <summary>Games with this position ({group.count})</summary>
+            <ul>
+              {group.games.map((g) => (
+                <li key={g.id}>
+                  <a href={g.url} target="_blank" rel="noreferrer">
+                    {g.white} vs {g.black}
+                  </a>{' '}
+                  <span className={`result ${g.result}`}>{g.result}</span>{' '}
+                  <span className="muted">{g.date ? new Date(g.date).toLocaleDateString() : ''}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      </div>
     </div>
   )
 }
