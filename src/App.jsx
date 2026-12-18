@@ -29,6 +29,7 @@ import OpeningIdea from './components/OpeningIdea.jsx'
 import TopRepertoires from './components/TopRepertoires.jsx'
 import SuccessRates from './components/SuccessRates.jsx'
 import FrequentMistakes from './components/FrequentMistakes.jsx'
+import TwoPlayerBoard from './components/TwoPlayerBoard.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -473,6 +474,10 @@ export default function App() {
         </>
       )}
 
+      <Fold title="♟ Play a 2-player game" lazy>
+        <TwoPlayerBoard boardTheme={settings.board} />
+      </Fold>
+
       <footer className="muted small">
         Games from the Lichess and Chess.com public APIs · Theory from lichess-org/chess-openings and the Lichess
         opening explorer · Engine: Stockfish 19 (WASM) · Everything runs in your browser.
@@ -482,11 +487,14 @@ export default function App() {
 }
 
 // A section that stays closed until you click its title.
-function Fold({ title, children }) {
+// lazy: only build the contents once it is opened (a board needs to be
+// visible when it is first drawn, so it knows its size).
+function Fold({ title, children, lazy = false }) {
+  const [open, setOpen] = useState(false)
   return (
-    <details className="card fold">
+    <details className="card fold" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{title}</summary>
-      <div className="fold-body">{children}</div>
+      <div className="fold-body">{!lazy || open ? children : null}</div>
     </details>
   )
 }

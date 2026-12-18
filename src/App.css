@@ -342,3 +342,15 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .master-card h3 { margin: 0 0 6px; font-size: 1rem; display: flex; gap: 8px; align-items: center; }
 .master-list { margin: 4px 0 8px; padding-left: 20px; }
 .master-list li { margin: 2px 0; }
+
+/* 2-player board */
+.two-player { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 20px; align-items: start; padding: 6px 12px 12px; }
+@media (max-width: 860px) { .two-player { grid-template-columns: 1fr; } }
+.tp-status { font-size: 1.15rem; font-weight: 800; margin: 0 0 8px; }
+.tp-status.over { color: var(--accent); }
+.tp-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.tp-check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.tp-moves { padding-left: 28px; margin: 10px 0; max-height: 320px; overflow: auto; }
+.tp-moves li { break-inside: avoid; }
+.tp-move { background: none; border: 0; color: inherit; font: inherit; padding: 1px 6px; border-radius: 6px; cursor: pointer; min-width: 54px; text-align: left; }
+.tp-move.active { background: var(--accent); color: var(--accent-ink); }

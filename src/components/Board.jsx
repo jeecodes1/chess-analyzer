@@ -35,7 +35,22 @@ export default function Board({ fen, orientation = 'white', arrows = [], lastMov
       coordinates: true,
       animation: { enabled: true, duration: 150 },
     })
-    return () => api.current?.destroy()
+    // If the board changes size or moves (e.g. a section opens above it),
+    // tell chessground to measure it again, so clicks land on the right square.
+    const ro = new ResizeObserver(() => api.current?.redrawAll())
+    ro.observe(el.current)
+    // The board can also move without changing size (text above it changes).
+    // Re-measure on every press, just before chessground reads the position.
+    const node = el.current
+    const remeasure = () => api.current?.state.dom.bounds.clear()
+    node.addEventListener('mousedown', remeasure, true)
+    node.addEventListener('touchstart', remeasure, { capture: true, passive: true })
+    return () => {
+      node.removeEventListener('mousedown', remeasure, true)
+      node.removeEventListener('touchstart', remeasure, true)
+      ro.disconnect()
+      api.current?.destroy()
+    }
   }, [])
 
   useEffect(() => {
