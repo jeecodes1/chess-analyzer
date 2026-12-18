@@ -238,7 +238,12 @@ export default function OnlineGame({ boardTheme, joinId }) {
   const over = state.over || result
   return (
     <div className="two-player">
-      <div className="tp-board">
+      <div className="tp-board board-overlay-wrap">
+        {phase !== 'playing' && (
+          <div className="board-overlay">
+            {phase === 'waiting' ? 'Waiting for your friend to open the link…' : phase === 'joining' ? 'Connecting…' : 'Game ended'}
+          </div>
+        )}
         <Board
           key={boardTheme + (canMove ? '-live' : '-wait')}
           fen={chess.fen()}

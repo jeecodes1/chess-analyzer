@@ -389,3 +389,6 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .landing-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-weight: 600; }
 .landing-card { padding: 24px; }
 .landing-wait { padding: 40px; text-align: center; color: var(--muted); }
+.board-overlay-wrap { position: relative; }
+.board-overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; text-align: center; padding: 20px;
+  background: rgba(0, 0, 0, 0.55); color: #fff; font-weight: 800; font-size: 1.2rem; border-radius: 4px; }
