@@ -5,6 +5,7 @@ import Board from './Board.jsx'
 import { hostGame, joinGame } from '../lib/online.js'
 import { useUser } from './Account.jsx'
 import { displayName } from '../lib/supabase.js'
+import { ensureProfile, getRating, finishGame, stakes, topPlayers, START_RATING, K } from '../lib/onlineRatings.js'
 
 const NO_ARROWS = []
 
@@ -35,11 +36,22 @@ export default function OnlineGame({ boardTheme, joinId }) {
   const myNameRef = useRef(myName)
   myNameRef.current = myName
   const [friendName, setFriendName] = useState(null)
+  const [friendUid, setFriendUid] = useState(null)
+  const myUid = user?.id ?? null
+  const myUidRef = useRef(myUid)
+  myUidRef.current = myUid
+  const [hostId, setHostId] = useState(joinId ?? null) // names the game, for ratings
+  const [round, setRound] = useState(1) // game number in this session (rematches)
+  const [ratings, setRatings] = useState({}) // uid -> rating
+  const [change, setChange] = useState(null) // { before, after } for me, after a rated game
+  const [ratingError, setRatingError] = useState('')
+  const recorded = useRef(new Set())
   const movesRef = useRef(moves)
   movesRef.current = moves
 
   const handlers = (amHost) => ({
     onOpen: (id) => {
+      setHostId(id)
       const url = new URL(location.href)
       url.search = ''
       url.searchParams.set('play', id)
@@ -51,25 +63,30 @@ export default function OnlineGame({ boardTheme, joinId }) {
     onConnected: () => {
       setPhase('playing')
       setError('')
-      net.current.send({ type: 'hello', name: myNameRef.current })
+      net.current.send({ type: 'hello', name: myNameRef.current, uid: myUidRef.current })
       if (amHost) net.current.send({ type: 'start', hostColor: myColorRef.current, moves: movesRef.current })
     },
     onMessage: (msg) => {
-      if (msg.type === 'hello') setFriendName(msg.name || null)
+      if (msg.type === 'hello') {
+        setFriendName(msg.name || null)
+        setFriendUid(msg.uid || null)
+      }
       if (msg.type === 'start') {
         setMyColor(msg.hostColor === 'white' ? 'black' : 'white')
         setMoves(msg.moves ?? [])
         setResult(null)
       }
       if (msg.type === 'move') setMoves((m) => (m.length === msg.ply ? [...m, msg.san] : m))
-      if (msg.type === 'resign') setResult('Your friend resigned. You win!')
+      if (msg.type === 'resign') setResult({ text: 'Your friend resigned. You win!', winner: myColorRef.current })
       if (msg.type === 'draw-offer') setDrawOffer('received')
       if (msg.type === 'draw-accept') {
-        setResult('Draw agreed.')
+        setResult({ text: 'Draw agreed.', winner: 'draw' })
         setDrawOffer(null)
       }
       if (msg.type === 'draw-decline') setDrawOffer(null)
       if (msg.type === 'rematch') {
+        setRound((r) => r + 1)
+        setChange(null)
         setMyColor(msg.yourColor)
         setMoves([])
         setResult(null)
@@ -110,6 +127,42 @@ export default function OnlineGame({ boardTheme, joinId }) {
   const myTurn = (chess.turn() === 'w' ? 'white' : 'black') === myColor
   const canMove = phase === 'playing' && myTurn && !state.over && !result
 
+  // ----- Ratings (only when both players are signed in) -----
+  const rated = !!(myUid && friendUid && myUid !== friendUid)
+  useEffect(() => {
+    if (!myUid) return
+    ensureProfile(myName).catch((e) => setRatingError(e.message))
+  }, [myUid, myName])
+  const loadRatings = () => {
+    if (!rated) return
+    Promise.all([getRating(myUid), getRating(friendUid)])
+      .then(([a, b]) => setRatings({ [myUid]: a.rating, [friendUid]: b.rating }))
+      .catch((e) => setRatingError(e.message))
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(loadRatings, [rated, myUid, friendUid])
+  const winner = result?.winner ?? (chess.isCheckmate() ? (chess.turn() === 'w' ? 'black' : 'white') : state.over ? 'draw' : null)
+  useEffect(() => {
+    if (!rated || !winner || !hostId) return
+    const id = `${hostId}-${round}`
+    if (recorded.current.has(id)) return
+    recorded.current.add(id)
+    const white = myColor === 'white' ? myUid : friendUid
+    const black = myColor === 'white' ? friendUid : myUid
+    finishGame({ id, white, black, result: winner, moves: moves.join(' ') })
+      .then((r) => {
+        const before = myColor === 'white' ? r.white_before : r.black_before
+        const after = myColor === 'white' ? r.white_after : r.black_after
+        setChange({ before, after })
+        setRatings({ [white]: r.white_after, [black]: r.black_after })
+      })
+      .catch((e) => setRatingError(e.message))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rated, winner, hostId, round])
+  const myRating = ratings[myUid] ?? START_RATING
+  const friendRating = ratings[friendUid] ?? START_RATING
+  const st = stakes(myRating, friendRating)
+
   const onMove = (uci) => {
     const c = new Chess(chess.fen())
     try {
@@ -128,7 +181,7 @@ export default function OnlineGame({ boardTheme, joinId }) {
   }
   const resign = () => {
     net.current?.send({ type: 'resign' })
-    setResult('You resigned. Your friend wins.')
+    setResult({ text: 'You resigned. Your friend wins.', winner: myColor === 'white' ? 'black' : 'white' })
   }
   const offerDraw = () => {
     net.current?.send({ type: 'draw-offer' })
@@ -136,12 +189,14 @@ export default function OnlineGame({ boardTheme, joinId }) {
   }
   const answerDraw = (yes) => {
     net.current?.send({ type: yes ? 'draw-accept' : 'draw-decline' })
-    if (yes) setResult('Draw agreed.')
+    if (yes) setResult({ text: 'Draw agreed.', winner: 'draw' })
     setDrawOffer(null)
   }
   const rematch = () => {
     const mine = myColor === 'white' ? 'black' : 'white' // swap colours
     net.current?.send({ type: 'rematch', yourColor: myColor })
+    setRound((r) => r + 1)
+    setChange(null)
     setMyColor(mine)
     setMoves([])
     setResult(null)
@@ -168,6 +223,17 @@ export default function OnlineGame({ boardTheme, joinId }) {
           </button>
         </div>
         {error && <p className="error small">{error}</p>}
+        <Leaderboard />
+        <details className="elo-help">
+          <summary>How ratings work</summary>
+          <p className="small">
+            Games between two signed-in players are rated with the <b>Elo</b> system. Everyone starts at {START_RATING}.
+            Before a game, your <i>expected score</i> is E = 1 / (1 + 10<sup>(opponent − you) / 400</sup>). After it,
+            your new rating is R + {K} × (S − E), where S is 1 for a win, ½ for a draw and 0 for a loss. Beating a
+            stronger player gains more; losing to a weaker one costs more. The points one player gains, the other
+            loses.
+          </p>
+        </details>
       </div>
     )
 
@@ -202,9 +268,30 @@ export default function OnlineGame({ boardTheme, joinId }) {
         {phase === 'playing' && (
           <>
             <p className="online-dot">
-              <span className="live-dot on" /> Connected · {myName ?? 'You'} ({myColor}) vs {friendName ?? 'your friend'}
+              <span className="live-dot on" /> Connected · {myName ?? 'You'}
+              {rated && ` (${myRating})`} as {myColor} vs {friendName ?? 'your friend'}
+              {rated && ` (${friendRating})`}
             </p>
-            <p className={`tp-status ${over ? 'over' : ''}`}>{result ?? state.text}</p>
+            <p className={`tp-status ${over ? 'over' : ''}`}>{result?.text ?? state.text}</p>
+            {rated && !over && (
+              <p className="muted small">
+                Rated game · win <span className="good">+{st.win}</span> · draw {st.draw >= 0 ? `+${st.draw}` : st.draw} · loss{' '}
+                <span className="bad">{st.loss}</span>
+              </p>
+            )}
+            {rated && change && (
+              <p className="rating-change">
+                Your rating: {change.before} → <b>{change.after}</b>{' '}
+                <span className={change.after >= change.before ? 'good' : 'bad'}>
+                  ({change.after >= change.before ? '+' : ''}
+                  {change.after - change.before})
+                </span>
+              </p>
+            )}
+            {!rated && (
+              <p className="muted small">Unrated game: both players need to be signed in for ratings.</p>
+            )}
+            {ratingError && <p className="error small">Ratings: {ratingError}</p>}
           </>
         )}
         {phase === 'closed' && <p className="tp-status over">Your friend left the game.</p>}
@@ -250,6 +337,31 @@ export default function OnlineGame({ boardTheme, joinId }) {
           ))}
         </ol>
       </div>
+    </div>
+  )
+}
+
+function Leaderboard() {
+  const [rows, setRows] = useState(null)
+  useEffect(() => {
+    topPlayers(10)
+      .then(setRows)
+      .catch(() => setRows([]))
+  }, [])
+  if (!rows?.length) return null
+  return (
+    <div className="leaderboard">
+      <h3>Top rated players</h3>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={i}>
+            <b>{r.name ?? 'Player'}</b> {r.rating}{' '}
+            <span className="muted small">
+              ({r.wins}W {r.draws}D {r.losses}L)
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }

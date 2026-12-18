@@ -373,3 +373,9 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .modal input { padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); }
 .wide { width: 100%; }
 .or { text-align: center; margin: 12px 0 4px; color: var(--muted); }
+.rating-change { font-size: 1.05rem; margin: 4px 0; }
+.leaderboard { margin-top: 12px; }
+.leaderboard h3 { margin: 0 0 4px; font-size: 1rem; }
+.leaderboard ol { margin: 0; padding-left: 22px; }
+.elo-help { margin-top: 10px; }
+.elo-help summary { cursor: pointer; font-weight: 600; }
