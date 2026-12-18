@@ -258,7 +258,7 @@ export default function App() {
   const pickOpening = (color, family) => {
     setFilters({ ...filters, color, family, variation: 'all' })
     setSelectedKey(null)
-    go('mistakes')
+    if (view !== 'all') go('mistakes')
   }
 
   const pickGame = (g) => {
@@ -368,6 +368,7 @@ export default function App() {
   const have = games.length > 0 && !singleGame
   const MENU_GROUPS = [
     { title: 'Start', items: [
+      { id: 'all', icon: '🧩', title: 'Everything all at once', desc: 'Every feature on one page, like the original site' },
       { id: 'analyse', icon: '🔍', title: 'Analyse my games', desc: games.length ? `${games.length} games loaded · load again or change player` : 'Download your Lichess or Chess.com games' },
       { id: 'last', icon: '⏱', title: 'Analyse my last game', desc: 'Just your most recent game' },
     ] },
@@ -406,8 +407,118 @@ export default function App() {
     go('board')
   }
 
+  const deviationList = (
+    <div className="card list">
+      <div className="list-head">
+        <h2>Your deviation points</h2>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+          <option value="cost">Most costly overall</option>
+          <option value="frequent">Most frequent</option>
+          <option value="worst">Worst single move</option>
+          <option value="rating">Strongest opponents</option>
+        </select>
+      </div>
+      <p className="muted small">Your first move outside theory in each game. Same position + same move are grouped together.</p>
+      <ol>
+        {groups.map((grp) => (
+          <li key={grp.key}>
+            <button
+              className={`dev ${selected?.key === grp.key ? 'active' : ''}`}
+              onClick={() => {
+                setSelectedKey(grp.key)
+                detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+            >
+              <span className="dev-move">
+                {grp.moveNumber}
+                {grp.color === 'white' ? '.' : '...'} {grp.played.san}
+              </span>
+              <span className="dev-open">{grp.opening}</span>
+              <span className="dev-meta">
+                {grp.count}× · {grp.avgLoss < 5 ? 'no loss' : `−${formatEval(grp.avgLoss)}`}
+                {grp.avgOpponent ? ` · opp. avg ${grp.avgOpponent}` : ''}{' '}
+                <span className={`badge ${severity(grp.avgLoss)}`}>{severity(grp.avgLoss)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+  const everything = (
+    <>
+      <div className="card settings-page all-look">
+        <ThemePicker settings={settings} onChange={setSettings} />
+      </div>
+      <SettingsForm
+        settings={settings}
+        onChange={setSettings}
+        onRun={() => run(false)}
+        onRunLast={() => run(true)}
+        running={!!progress}
+      />
+      {progressBar}
+      {error && <div className="card error">{error}</div>}
+      {games.length > 0 && singleGame && <LastGameCard game={games[0]} />}
+      {have && (
+        <>
+          {filtersBar}
+          {filtered.length > 0 && (
+            <div className="card recap-cta">
+              <div>
+                <b>Your openings, reviewed</b>
+                {filtered.length} games, told as a story.
+              </div>
+              <button onClick={() => setShowRecap(true)}>▶ Play your recap</button>
+            </div>
+          )}
+          <TopRepertoires games={bySpeed} onPick={pickOpening} token={settings.token} />
+          <SuccessRates games={bySpeed} onPick={pickOpening} />
+          {filters.family !== 'all' && filtered.length > 0 && (
+            <OpeningIdea
+              name={filters.variation === 'all' ? filters.family : `${filters.family}: ${filters.variation}`}
+              games={filtered}
+            />
+          )}
+          <div className="tiles">
+            <Tile label="Games" value={summary.games} />
+            <Tile label="Your score" value={`${summary.score}%`} />
+            <Tile label="Avg. opponent rating" value={summary.avgOpp} />
+            <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
+            <Tile label="Mistakes right after theory" value={summary.mistakes} />
+          </div>
+          <FrequentMistakes
+            groups={groups}
+            boardTheme={settings.board}
+            onPick={(key) => {
+              setSelectedKey(key)
+              detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          />
+        </>
+      )}
+      {games.length > 0 && (
+        <div className="columns" ref={detailRef}>
+          {deviationList}
+          {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />}
+        </div>
+      )}
+      {have && (
+        <>
+          <RatingBands games={filtered} />
+          <GameTable games={filtered} onPick={(g) => {
+            setSelectedKey(groupKey(g.judged.fen, g.judged.played.san))
+            detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }} />
+          <RepertoireTree tree={tree} orientation={filters.color === 'black' ? 'black' : 'white'} boardTheme={settings.board} />
+        </>
+      )}
+    </>
+  )
+
   let page = null
-  if (current?.needs && !have)
+  if (view === 'all') page = everything
+  else if (current?.needs && !have)
     page = (
       <>
         <div className="card notice">
