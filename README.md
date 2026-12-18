@@ -1,4 +1,4 @@
-# Learn opening from your mistakes
+# Blunder Away
 
 A free website that downloads your Lichess or Chess.com games, finds the move
 where each game left opening theory, and uses Stockfish (running in your

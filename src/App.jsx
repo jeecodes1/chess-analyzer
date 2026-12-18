@@ -569,7 +569,7 @@ export default function App() {
     <div className="app">
       <header className="top-bar">
         <button className="brand" onClick={() => go('menu')} title="Menu">
-          <img src="./favicon.svg" alt="" className="logo" /> <span>Learn opening from your mistakes</span>
+          <img src="./favicon.svg" alt="" className="logo" /> <span>Blunder Away</span>
         </button>
         <Account />
       </header>

@@ -30,7 +30,7 @@ const isAndroid = () => /android/i.test(navigator.userAgent)
 export function AndroidDownload({ always = false }) {
   if (isInstalled() || (!always && !isAndroid())) return null
   return (
-    <a className="chip install-app" href="./openings.apk" download="Openings.apk">
+    <a className="chip install-app" href="./blunder-away.apk" download="BlunderAway.apk">
       🤖 Download Android app
     </a>
   )
