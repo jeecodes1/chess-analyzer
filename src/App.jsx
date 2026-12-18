@@ -393,8 +393,7 @@ export default function App() {
   const MENU = MENU_GROUPS.flatMap((g) => g.items)
   const current = MENU.find((m) => m.id === view)
   const openItem = (m) => {
-    if (m.needs && !have) return
-    if (m.id === 'recap') return setShowRecap(true)
+    if (m.id === 'recap' && have) return setShowRecap(true)
     if (m.id === 'last') {
       go('last')
       return
@@ -407,7 +406,39 @@ export default function App() {
   }
 
   let page = null
-  if (view === 'analyse')
+  if (current?.needs && !have)
+    page = (
+      <>
+        <div className="card notice">
+          <span>
+            {singleGame
+              ? 'Right now only your last game is loaded. Load your games below to see this.'
+              : 'First load your games. This page fills in as soon as they are ready.'}
+          </span>
+        </div>
+        <SettingsForm
+          settings={settings}
+          onChange={setSettings}
+          onRun={() => run(false)}
+          onRunLast={() => {
+            run(true)
+            go('last')
+          }}
+          running={!!progress}
+        />
+        {progressBar}
+        {error && <div className="card error">{error}</div>}
+      </>
+    )
+  else if (view === 'recap')
+    page = (
+      <div className="card">
+        <button className="primary" onClick={() => setShowRecap(true)}>
+          ▶ Play your recap
+        </button>
+      </div>
+    )
+  else if (view === 'analyse')
     page = (
       <>
         <SettingsForm
@@ -574,10 +605,10 @@ export default function App() {
         <Account />
       </header>
 
-      {view === 'menu' || !current || (current.needs && !have) ? (
+      {view === 'menu' || !current ? (
         <nav className="menu">
           {progress && progressBar}
-          {MENU_GROUPS.filter((g) => !g.needs || have).map((g) => (
+          {MENU_GROUPS.map((g) => (
             <section key={g.title} className="menu-group">
               <h3>{g.title}</h3>
               <ul>
@@ -596,7 +627,6 @@ export default function App() {
               </ul>
             </section>
           ))}
-          {!have && !progress && <p className="muted small menu-hint">Analyse your games to unlock the rest.</p>}
         </nav>
       ) : (
         <main className={`section-page ${['repertoire', 'rates', 'mistakes', 'bands', 'games', 'tree'].includes(view) ? 'hide-title' : ''}`}>
