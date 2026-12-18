@@ -429,7 +429,7 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 
 /* Home: menu on the side, neon board beside it */
 .home-layout { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 28px; align-items: start; }
-@media (max-width: 900px) { .home-layout { grid-template-columns: 1fr; } .home-board { order: -1; } }
+@media (max-width: 900px) { .home-layout { grid-template-columns: 1fr; } .home-board { order: -1; position: static; } }
 .home-layout .menu-group { max-width: none; margin: 0 0 14px; }
 .home-layout .menu-item { padding: 10px 12px; }
 .home-layout .menu-icon { font-size: 22px; width: 30px; }
@@ -446,3 +446,6 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .bot-avatar { font-size: 34px; filter: drop-shadow(0 0 6px #ff2bd6); }
 .bot-rating { font-weight: 800; color: #ff2bd6; text-shadow: 0 0 8px rgba(255, 43, 214, 0.7); margin-left: 6px; }
 .bot-note { color: var(--muted); margin: 6px 0 0; }
+.results-title { margin: 18px 0 8px; }
+.more-links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 16px 0; }
+@media (max-width: 900px) { .home-board { position: static; } }

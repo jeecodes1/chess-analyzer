@@ -454,13 +454,45 @@ export default function App() {
         />
         {progressBar}
         {error && <div className="card error">{error}</div>}
-        {have && !progress && (
-          <div className="card done-card">
-            <b>✓ {games.length} games ready.</b> Go back to the menu to explore them.
-            <button className="primary" onClick={() => go('menu')}>
-              Back to the menu
-            </button>
-          </div>
+        {have && (
+          <>
+            <h3 className="results-title">✓ Results for {games.length} games</h3>
+            {filtersBar}
+            <div className="tiles">
+              <Tile label="Games" value={summary.games} />
+              <Tile label="Your score" value={`${summary.score}%`} />
+              <Tile label="Avg. opponent rating" value={summary.avgOpp} />
+              <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
+              <Tile label="Mistakes right after theory" value={summary.mistakes} />
+            </div>
+            <FrequentMistakes
+              groups={groups}
+              boardTheme={settings.board}
+              onPick={(key) => {
+                setSelectedKey(key)
+                detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+            />
+            <div ref={detailRef}>
+              {selected && (
+                <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />
+              )}
+            </div>
+            <div className="more-links">
+              <span className="muted small">More:</span>
+              {['repertoire', 'rates', 'tree', 'bands', 'games'].map((id) => {
+                const m = MENU.find((x) => x.id === id)
+                return (
+                  <button key={id} className="chip" onClick={() => go(id)}>
+                    {m.icon} {m.title}
+                  </button>
+                )
+              })}
+              <button className="chip" onClick={() => setShowRecap(true)}>
+                🎬 Recap
+              </button>
+            </div>
+          </>
         )}
       </>
     )

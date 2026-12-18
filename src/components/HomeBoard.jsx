@@ -14,7 +14,6 @@ export default function HomeBoard() {
   const [moves, setMoves] = useState([])
   const [youPlay, setYouPlay] = useState('white')
   const [thinking, setThinking] = useState(false)
-  const [botNote, setBotNote] = useState(null)
   const gameId = useRef(0) // changes on reset, so an old bot reply is ignored
 
   const { chess, lastMove } = useMemo(() => {
@@ -43,12 +42,6 @@ export default function HomeBoard() {
       if (ranked.length) uci = ranked[Math.min(2, ranked.length - 1)].move
       else uci = legal[0].from + legal[0].to // engine gave nothing: any legal move
       const pick = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
-      const bestScore = ranked.at(-1)?.score ?? 0
-      const myScore = ranked[Math.min(2, ranked.length - 1)]?.score ?? 0
-      setBotNote(
-        `Blunder Master found ${ranked.length} moves and picked the 3rd-worst: ${pick.san}` +
-          (ranked.length > 1 ? ` (about ${((bestScore - myScore) / 100).toFixed(1)} pawns worse than its best).` : '.'),
-      )
       setMoves((m) => [...m, pick.san])
       setThinking(false)
     })
@@ -66,7 +59,6 @@ export default function HomeBoard() {
   const reset = (color = youPlay) => {
     gameId.current++
     setThinking(false)
-    setBotNote(null)
     setYouPlay(color)
     setMoves([])
   }
@@ -119,7 +111,6 @@ export default function HomeBoard() {
           </button>
         </span>
       </div>
-      {botNote && <p className="bot-note small">{botNote}</p>}
       {moves.length > 0 && (
         <p className="home-moves small">{moves.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${m}` : m)).join(' ')}</p>
       )}
