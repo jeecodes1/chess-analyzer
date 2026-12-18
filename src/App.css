@@ -392,3 +392,9 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .board-overlay-wrap { position: relative; }
 .board-overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; text-align: center; padding: 20px;
   background: rgba(0, 0, 0, 0.55); color: #fff; font-weight: 800; font-size: 1.2rem; border-radius: 4px; }
+
+/* Install app button */
+.install-app { font-weight: 700; }
+.install-app-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.install-help { display: block; max-width: 260px; padding: 10px 12px; font-size: 14px; line-height: 1.4; background: var(--bg); }
+.landing-install { margin-top: 14px; }
