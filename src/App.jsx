@@ -28,6 +28,7 @@ import Recap from './components/Recap.jsx'
 import OpeningIdea from './components/OpeningIdea.jsx'
 import TopRepertoires from './components/TopRepertoires.jsx'
 import SuccessRates from './components/SuccessRates.jsx'
+import FrequentMistakes from './components/FrequentMistakes.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -392,6 +393,16 @@ export default function App() {
 
       {games.length > 0 && (
         <>
+          {!singleGame && (
+            <FrequentMistakes
+              groups={groups}
+              boardTheme={settings.board}
+              onPick={(key) => {
+                setSelectedKey(key)
+                detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+            />
+          )}
           <div className="columns" ref={detailRef}>
             <div className="card list">
               <div className="list-head">
