@@ -29,6 +29,7 @@ import OpeningIdea from './components/OpeningIdea.jsx'
 import TopRepertoires from './components/TopRepertoires.jsx'
 import SuccessRates from './components/SuccessRates.jsx'
 import FrequentMistakes from './components/FrequentMistakes.jsx'
+import Account from './components/Account.jsx'
 import PlaySection, { joinIdFromUrl } from './components/PlaySection.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
@@ -260,7 +261,10 @@ export default function App() {
           <h1>♞ Learn opening from your mistakes</h1>
           <p>Find where your games leave opening theory, and what it costs you.</p>
         </div>
-        <ThemePicker settings={settings} onChange={setSettings} />
+        <div className="header-right">
+          <Account />
+          <ThemePicker settings={settings} onChange={setSettings} />
+        </div>
       </header>
 
       <SettingsForm

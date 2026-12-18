@@ -3,18 +3,20 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import Board from './Board.jsx'
 import { hostGame, joinGame } from '../lib/online.js'
+import { useUser } from './Account.jsx'
+import { displayName } from '../lib/supabase.js'
 
 const NO_ARROWS = []
 
-function statusText(c, myColor) {
+function statusText(c, myColor, friend = 'Your friend') {
   const toMove = c.turn() === 'w' ? 'white' : 'black'
-  const name = (col) => (col === myColor ? 'You' : 'Your friend')
-  if (c.isCheckmate()) return { over: true, text: `Checkmate! ${toMove === myColor ? 'Your friend wins.' : 'You win!'}` }
+  const name = (col) => (col === myColor ? 'You' : friend)
+  if (c.isCheckmate()) return { over: true, text: `Checkmate! ${toMove === myColor ? `${friend} wins.` : 'You win!'}` }
   if (c.isStalemate()) return { over: true, text: "Stalemate. It's a draw." }
   if (c.isInsufficientMaterial()) return { over: true, text: 'Draw: not enough pieces left to checkmate.' }
   if (c.isThreefoldRepetition()) return { over: true, text: 'Draw by threefold repetition.' }
   if (c.isDraw()) return { over: true, text: 'Draw by the 50-move rule.' }
-  return { over: false, text: `${toMove === myColor ? 'Your move' : "Your friend's move"}${c.inCheck() ? ` (${name(toMove)} ${toMove === myColor ? 'are' : 'is'} in check!)` : ''}.` }
+  return { over: false, text: `${toMove === myColor ? 'Your move' : `${friend}'s move`}${c.inCheck() ? ` (${name(toMove)} ${toMove === myColor ? 'are' : 'is'} in check!)` : ''}.` }
 }
 
 export default function OnlineGame({ boardTheme, joinId }) {
@@ -28,6 +30,11 @@ export default function OnlineGame({ boardTheme, joinId }) {
   const [drawOffer, setDrawOffer] = useState(null) // 'sent' | 'received'
   const [copied, setCopied] = useState(false)
   const net = useRef(null)
+  const user = useUser()
+  const myName = displayName(user)
+  const myNameRef = useRef(myName)
+  myNameRef.current = myName
+  const [friendName, setFriendName] = useState(null)
   const movesRef = useRef(moves)
   movesRef.current = moves
 
@@ -44,9 +51,11 @@ export default function OnlineGame({ boardTheme, joinId }) {
     onConnected: () => {
       setPhase('playing')
       setError('')
+      net.current.send({ type: 'hello', name: myNameRef.current })
       if (amHost) net.current.send({ type: 'start', hostColor: myColorRef.current, moves: movesRef.current })
     },
     onMessage: (msg) => {
+      if (msg.type === 'hello') setFriendName(msg.name || null)
       if (msg.type === 'start') {
         setMyColor(msg.hostColor === 'white' ? 'black' : 'white')
         setMoves(msg.moves ?? [])
@@ -97,7 +106,7 @@ export default function OnlineGame({ boardTheme, joinId }) {
     }
     return { chess: c, lastMove: last }
   }, [moves])
-  const state = statusText(chess, myColor)
+  const state = statusText(chess, myColor, friendName ?? 'Your friend')
   const myTurn = (chess.turn() === 'w' ? 'white' : 'black') === myColor
   const canMove = phase === 'playing' && myTurn && !state.over && !result
 
@@ -144,7 +153,7 @@ export default function OnlineGame({ boardTheme, joinId }) {
       <div className="online-start">
         <p>
           Play a friend on another phone or computer. Create a game, send them the link, and the game starts as soon
-          as they open it. No sign-up needed.
+          as they open it. No sign-up needed{myName ? `; you're playing as ${myName}` : ', but if you sign in, your friend sees your name'}.
         </p>
         <div className="tp-buttons">
           <label className="chip">
@@ -193,7 +202,7 @@ export default function OnlineGame({ boardTheme, joinId }) {
         {phase === 'playing' && (
           <>
             <p className="online-dot">
-              <span className="live-dot on" /> Connected · you play {myColor}
+              <span className="live-dot on" /> Connected · {myName ?? 'You'} ({myColor}) vs {friendName ?? 'your friend'}
             </p>
             <p className={`tp-status ${over ? 'over' : ''}`}>{result ?? state.text}</p>
           </>
