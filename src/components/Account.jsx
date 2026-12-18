@@ -91,7 +91,7 @@ export function Landing() {
   return (
     <div className="landing">
       <div className="landing-hero">
-        <h1>♞ Learn opening from your mistakes</h1>
+        <h1><img src="./favicon.svg" alt="" className="logo" /> Learn opening from your mistakes</h1>
         <p className="landing-sub">
           {invited
             ? 'A friend invited you to a game of chess. Sign in or create a free account to join.'

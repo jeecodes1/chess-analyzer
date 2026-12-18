@@ -5,7 +5,7 @@
 
 // Change this name whenever you want every installed copy to throw away its
 // old saved files and start fresh.
-const CACHE = 'openings-app-v2'
+const CACHE = 'openings-app-v3'
 
 // The bare minimum needed to open the app offline.
 const START = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png']

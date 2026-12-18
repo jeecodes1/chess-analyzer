@@ -263,7 +263,7 @@ export default function App() {
     <div className="app">
       <header>
         <div>
-          <h1>♞ Learn opening from your mistakes</h1>
+          <h1><img src="./favicon.svg" alt="" className="logo" /> Learn opening from your mistakes</h1>
           <p>Find where your games leave opening theory, and what it costs you.</p>
         </div>
         <div className="header-right">
