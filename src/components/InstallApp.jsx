@@ -25,6 +25,17 @@ const isIOS = () =>
   /iphone|ipad|ipod/i.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) // iPadOS says "Mac"
 
+// Android phones can also download the app file (APK) straight from the site.
+const isAndroid = () => /android/i.test(navigator.userAgent)
+export function AndroidDownload({ always = false }) {
+  if (isInstalled() || (!always && !isAndroid())) return null
+  return (
+    <a className="chip install-app" href="./openings.apk" download="Openings.apk">
+      🤖 Download Android app
+    </a>
+  )
+}
+
 export default function InstallApp() {
   const [, redraw] = useState(0)
   const [showHelp, setShowHelp] = useState(false)

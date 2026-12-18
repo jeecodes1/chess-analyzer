@@ -5,7 +5,7 @@
 
 // Change this name whenever you want every installed copy to throw away its
 // old saved files and start fresh.
-const CACHE = 'openings-app-v1'
+const CACHE = 'openings-app-v2'
 
 // The bare minimum needed to open the app offline.
 const START = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png']
@@ -33,6 +33,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   const ownFile = url.origin === self.location.origin
   if (!ownFile && !FONT_HOSTS.includes(url.hostname)) return // APIs: leave alone
+  if (url.pathname.endsWith('.apk')) return // the Android download: always fresh
 
   // Opening the app itself: try the internet first (so updates show up
   // straight away), fall back to the saved copy when offline.
