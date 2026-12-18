@@ -372,7 +372,7 @@ export default function App() {
             <Recap games={filtered} username={settings.username} onClose={() => setShowRecap(false)} />
           )}
 
-          <TopRepertoires games={bySpeed} onPick={pickOpening} />
+          <TopRepertoires games={bySpeed} onPick={pickOpening} token={settings.token} />
           <SuccessRates games={bySpeed} onPick={pickOpening} />
 
           {filters.family !== 'all' && filtered.length > 0 && (

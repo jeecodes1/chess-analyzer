@@ -3,6 +3,7 @@
 import { familyOf, variationOf } from '../lib/analyze.js'
 import { points } from '../lib/stats.js'
 import { formatEval } from './format.js'
+import MastersPanel from './MastersPanel.jsx'
 
 function top(games, color) {
   const byFamily = {}
@@ -34,7 +35,7 @@ function top(games, color) {
     })
 }
 
-export default function TopRepertoires({ games, onPick }) {
+export default function TopRepertoires({ games, onPick, token }) {
   const rows = [...top(games, 'white'), ...top(games, 'black')]
   if (!rows.length) return null
   return (
@@ -82,6 +83,7 @@ export default function TopRepertoires({ games, onPick }) {
           </tbody>
         </table>
       </div>
+      <MastersPanel rows={rows} token={token} />
     </div>
   )
 }
