@@ -31,7 +31,7 @@ import TopRepertoires from './components/TopRepertoires.jsx'
 import SuccessRates from './components/SuccessRates.jsx'
 import FrequentMistakes from './components/FrequentMistakes.jsx'
 import Account from './components/Account.jsx'
-import PlaySection, { joinIdFromUrl } from './components/PlaySection.jsx'
+import PlaySection from './components/PlaySection.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -70,6 +70,23 @@ export default function App() {
   const [singleGame, setSingleGame] = useState(() => load('singleGame', false))
   const stopRef = useRef(false)
   const detailRef = useRef(null)
+  // Which page is open: 'menu' or a section id. Kept in the address (#games)
+  // so the browser's Back button returns to the menu.
+  const [view, setView] = useState(() => location.hash.slice(1) || 'menu')
+  useEffect(() => {
+    const onHash = () => setView(location.hash.slice(1) || 'menu')
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const go = (id) => {
+    if (id === 'menu') {
+      if (location.hash) history.pushState(null, '', location.pathname + location.search)
+      setView('menu')
+    } else {
+      location.hash = id
+    }
+    window.scrollTo(0, 0)
+  }
 
   // Whenever the theme setting changes, recolour the page.
   useEffect(() => applyPageTheme(settings.theme), [settings.theme])
@@ -240,11 +257,12 @@ export default function App() {
   const pickOpening = (color, family) => {
     setFilters({ ...filters, color, family, variation: 'all' })
     setSelectedKey(null)
+    go('mistakes')
   }
 
   const pickGame = (g) => {
     setSelectedKey(groupKey(g.judged.fen, g.judged.played.san))
-    detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    go('board')
   }
   const set = (field) => (e) => {
     const value = e.target.value
@@ -259,237 +277,327 @@ export default function App() {
     setSelectedKey(null)
   }
 
-  return (
-    <div className="app">
-      <header>
-        <div>
-          <h1><img src="./favicon.svg" alt="" className="logo" /> Learn opening from your mistakes</h1>
-          <p>Find where your games leave opening theory, and what it costs you.</p>
+  // ----- One page per thing you can do; the home page is just the menu. -----
+  const filtersBar = games.length > 0 && !singleGame && (
+    <>
+      <div className="card filters">
+        <label>
+          Time control
+          <select value={filters.speed ?? 'all'} onChange={set('speed')}>
+            <option value="all">All time controls ({games.length})</option>
+            {speeds.map(([name, n]) => (
+              <option key={name} value={name}>
+                {name} ({n})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Colour
+          <select value={filters.color} onChange={set('color')}>
+            <option value="all">Both colours</option>
+            <option value="white">As White</option>
+            <option value="black">As Black</option>
+          </select>
+        </label>
+        <label className="grow">
+          Opening
+          <select value={filters.family} onChange={set('family')}>
+            <option value="all">All openings ({byColor.length})</option>
+            {families.map(([name, n]) => (
+              <option key={name} value={name}>
+                {name} ({n})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grow">
+          Variation
+          <select value={filters.variation} onChange={set('variation')} disabled={filters.family === 'all'}>
+            <option value="all">{filters.family === 'all' ? 'Pick an opening first' : 'All variations'}</option>
+            {variations.map(([name, n]) => (
+              <option key={name} value={name}>
+                {name} ({n})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="rating">
+          Opponent rating from
+          <input type="number" value={filters.minRating} onChange={set('minRating')} placeholder="any" step="50" />
+        </label>
+        <label className="rating">
+          to
+          <input type="number" value={filters.maxRating} onChange={set('maxRating')} placeholder="any" step="50" />
+        </label>
+      </div>
+      {unjudged > 0 && !progress && (
+        <div className="card notice">
+          <span>
+            <b>{unjudged}</b> of the {filtered.length} games in this selection haven't been checked by Stockfish yet
+            (about {Math.max(1, Math.round((unjudged * (settings.mode === 'deep' ? 2.5 : 1)) / 60))} min). Pick an
+            opening and variation first to make it quicker.
+          </span>
+          <button className="primary" onClick={() => judgeGames(filtered)}>
+            Check {unjudged} games with Stockfish
+          </button>
         </div>
-        <div className="header-right">
+      )}
+    </>
+  )
+
+  const progressBar = progress && (
+    <div className="card progress">
+      <div className="progress-head">
+        <span>{progress.text}</span>
+        {progress.stoppable && (
+          <button className="secondary" onClick={() => (stopRef.current = true)}>
+            Stop
+          </button>
+        )}
+      </div>
+      {progress.total > 0 && (
+        <div className="bar">
+          <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+        </div>
+      )}
+    </div>
+  )
+
+  const have = games.length > 0 && !singleGame
+  const MENU = [
+    { id: 'analyse', icon: '🔍', title: 'Analyse my games', desc: games.length ? `${games.length} games loaded · load again or change player` : 'Start here: download your Lichess or Chess.com games' },
+    { id: 'last', icon: '⏱', title: 'Analyse my last game', desc: 'Just your most recent game' },
+    { id: 'recap', icon: '🎬', title: 'Your openings, reviewed', desc: 'Your year in openings, as a story', needs: true },
+    { id: 'repertoire', icon: '📚', title: 'Top repertoires', desc: 'Your main openings with each colour, and masters who play them', needs: true },
+    { id: 'rates', icon: '📊', title: 'Success and failure rates', desc: 'Your best and worst openings with White and Black', needs: true },
+    { id: 'mistakes', icon: '⚠️', title: 'Most frequent mistakes', desc: 'The opening mistakes you repeat most', needs: true },
+    { id: 'board', icon: '♟', title: 'Study board', desc: 'Every move where you left theory, on a live Stockfish board', needs: true },
+    { id: 'summary', icon: '🔢', title: 'Summary numbers', desc: 'Score, opponents and where you leave theory', needs: true },
+    { id: 'bands', icon: '📈', title: 'Results by opponent rating', desc: 'How you do against weaker and stronger players', needs: true },
+    { id: 'games', icon: '🗂', title: 'All games', desc: 'Every game, sortable', needs: true },
+    { id: 'tree', icon: '🌳', title: 'Repertoire tree', desc: 'The moves you actually play, with mini boards', needs: true },
+    { id: 'settings', icon: '🎨', title: 'Look and app', desc: 'Themes, board colours, install the app' },
+    ...(SHOW_PLAY ? [{ id: 'play', icon: '🤝', title: 'Play a 2-player game', desc: 'On one device or online' }] : []),
+  ]
+  const current = MENU.find((m) => m.id === view)
+  const openItem = (m) => {
+    if (m.needs && !have) return
+    if (m.id === 'recap') return setShowRecap(true)
+    if (m.id === 'last') {
+      go('last')
+      return
+    }
+    go(m.id)
+  }
+  const studyMistake = (key) => {
+    setSelectedKey(key)
+    go('board')
+  }
+
+  let page = null
+  if (view === 'analyse')
+    page = (
+      <>
+        <SettingsForm
+          settings={settings}
+          onChange={setSettings}
+          onRun={() => run(false)}
+          onRunLast={() => {
+            run(true)
+            go('last')
+          }}
+          running={!!progress}
+        />
+        {progressBar}
+        {error && <div className="card error">{error}</div>}
+        {have && !progress && (
+          <div className="card done-card">
+            <b>✓ {games.length} games ready.</b> Go back to the menu to explore them.
+            <button className="primary" onClick={() => go('menu')}>
+              Back to the menu
+            </button>
+          </div>
+        )}
+      </>
+    )
+  else if (view === 'last')
+    page = (
+      <>
+        {!singleGame && !progress && (
+          <div className="card">
+            <p>Enter your username under Analyse my games first, then:</p>
+            <button className="primary" onClick={() => run(true)} disabled={!settings.username}>
+              Analyse my last game
+            </button>
+          </div>
+        )}
+        {progressBar}
+        {error && <div className="card error">{error}</div>}
+        {games.length > 0 && singleGame && <LastGameCard game={games[0]} />}
+        {games.length > 0 && singleGame && selected && (
+          <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />
+        )}
+      </>
+    )
+  else if (view === 'repertoire') page = <TopRepertoires games={bySpeed} onPick={pickOpening} token={settings.token} />
+  else if (view === 'rates') page = <SuccessRates games={bySpeed} onPick={pickOpening} />
+  else if (view === 'mistakes')
+    page = (
+      <>
+        {filtersBar}
+        <FrequentMistakes groups={groups} boardTheme={settings.board} onPick={studyMistake} />
+      </>
+    )
+  else if (view === 'board')
+    page = (
+      <>
+        {filtersBar}
+        {filters.family !== 'all' && filtered.length > 0 && (
+          <Fold title={`About the ${filters.variation === 'all' ? filters.family : filters.variation}`}>
+            <OpeningIdea
+              name={filters.variation === 'all' ? filters.family : `${filters.family}: ${filters.variation}`}
+              games={filtered}
+            />
+          </Fold>
+        )}
+        <div ref={detailRef}>
+          {selected ? (
+            <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />
+          ) : (
+            <div className="card muted">No games checked by Stockfish in this selection yet.</div>
+          )}
+        </div>
+        <Fold title={`All deviation points (${groups.length})`}>
+          <div className="card list">
+            <div className="list-head">
+              <h2>Your deviation points</h2>
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                <option value="cost">Most costly overall</option>
+                <option value="frequent">Most frequent</option>
+                <option value="worst">Worst single move</option>
+                <option value="rating">Strongest opponents</option>
+              </select>
+            </div>
+            <p className="muted small">Your first move outside theory in each game. Same position + same move are grouped together.</p>
+            <ol>
+              {groups.map((grp) => (
+                <li key={grp.key}>
+                  <button
+                    className={`dev ${selected?.key === grp.key ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedKey(grp.key)
+                      detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }}
+                  >
+                    <span className="dev-move">
+                      {grp.moveNumber}
+                      {grp.color === 'white' ? '.' : '...'} {grp.played.san}
+                    </span>
+                    <span className="dev-open">{grp.opening}</span>
+                    <span className="dev-meta">
+                      {grp.count}× · {grp.avgLoss < 5 ? 'no loss' : `−${formatEval(grp.avgLoss)}`}
+                      {grp.avgOpponent ? ` · opp. avg ${grp.avgOpponent}` : ''}{' '}
+                      <span className={`badge ${severity(grp.avgLoss)}`}>{severity(grp.avgLoss)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Fold>
+      </>
+    )
+  else if (view === 'summary')
+    page = (
+      <>
+        {filtersBar}
+        <div className="tiles">
+          <Tile label="Games" value={summary.games} />
+          <Tile label="Your score" value={`${summary.score}%`} />
+          <Tile label="Avg. opponent rating" value={summary.avgOpp} />
+          <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
+          <Tile label="Mistakes right after theory" value={summary.mistakes} />
+        </div>
+      </>
+    )
+  else if (view === 'bands')
+    page = (
+      <>
+        {filtersBar}
+        <RatingBands games={filtered} />
+      </>
+    )
+  else if (view === 'games')
+    page = (
+      <>
+        {filtersBar}
+        <GameTable games={filtered} onPick={pickGame} />
+      </>
+    )
+  else if (view === 'tree')
+    page = (
+      <>
+        {filtersBar}
+        <RepertoireTree tree={tree} orientation={filters.color === 'black' ? 'black' : 'white'} boardTheme={settings.board} />
+      </>
+    )
+  else if (view === 'settings')
+    page = (
+      <div className="card settings-page">
+        <ThemePicker settings={settings} onChange={setSettings} />
+        <div className="app-buttons">
           <InstallApp />
           <AndroidDownload />
-          <Account />
-          <ThemePicker settings={settings} onChange={setSettings} />
         </div>
+      </div>
+    )
+  else if (view === 'play' && SHOW_PLAY) page = <PlaySection boardTheme={settings.board} />
+
+  return (
+    <div className="app">
+      <header className="top-bar">
+        <button className="brand" onClick={() => go('menu')} title="Menu">
+          <img src="./favicon.svg" alt="" className="logo" /> <span>Learn opening from your mistakes</span>
+        </button>
+        <Account />
       </header>
 
-      <SettingsForm
-        settings={settings}
-        onChange={setSettings}
-        onRun={() => run(false)}
-        onRunLast={() => run(true)}
-        running={!!progress}
-      />
-
-      {progress && (
-        <div className="card progress">
-          <div className="progress-head">
-            <span>{progress.text}</span>
-            {progress.stoppable && (
-              <button className="secondary" onClick={() => (stopRef.current = true)}>
-                Stop
-              </button>
-            )}
+      {view === 'menu' || !current || (current.needs && !have) ? (
+        <nav className="menu">
+          {progress && progressBar}
+          <ul>
+            {MENU.map((m) => {
+              const locked = m.needs && !have
+              return (
+                <li key={m.id}>
+                  <button className={`menu-item ${locked ? 'locked' : ''}`} onClick={() => openItem(m)} disabled={locked}>
+                    <span className="menu-icon">{m.icon}</span>
+                    <span className="menu-text">
+                      <b>{m.title}</b>
+                      <span className="muted small">{locked ? 'Analyse your games first' : m.desc}</span>
+                    </span>
+                    <span className="menu-arrow">›</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      ) : (
+        <main className={`section-page ${['repertoire', 'rates', 'mistakes', 'bands', 'games', 'tree'].includes(view) ? 'hide-title' : ''}`}>
+          <div className="section-head">
+            <button className="chip back" onClick={() => go('menu')}>
+              ← Menu
+            </button>
+            <h2>
+              {current.icon} {current.title}
+            </h2>
           </div>
-          {progress.total > 0 && (
-            <div className="bar">
-              <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-            </div>
-          )}
-        </div>
+          {page}
+        </main>
       )}
-      {error && <div className="card error">{error}</div>}
-
-      {games.length > 0 && singleGame && <LastGameCard game={games[0]} />}
-
-      {games.length > 0 && !singleGame && (
-        <>
-          <div className="card filters">
-            <label>
-              Time control
-              <select value={filters.speed ?? 'all'} onChange={set('speed')}>
-                <option value="all">All time controls ({games.length})</option>
-                {speeds.map(([name, n]) => (
-                  <option key={name} value={name}>
-                    {name} ({n})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Colour
-              <select value={filters.color} onChange={set('color')}>
-                <option value="all">Both colours</option>
-                <option value="white">As White</option>
-                <option value="black">As Black</option>
-              </select>
-            </label>
-            <label className="grow">
-              Opening
-              <select value={filters.family} onChange={set('family')}>
-                <option value="all">All openings ({byColor.length})</option>
-                {families.map(([name, n]) => (
-                  <option key={name} value={name}>
-                    {name} ({n})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grow">
-              Variation
-              <select value={filters.variation} onChange={set('variation')} disabled={filters.family === 'all'}>
-                <option value="all">{filters.family === 'all' ? 'Pick an opening first' : 'All variations'}</option>
-                {variations.map(([name, n]) => (
-                  <option key={name} value={name}>
-                    {name} ({n})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="rating">
-              Opponent rating from
-              <input type="number" value={filters.minRating} onChange={set('minRating')} placeholder="any" step="50" />
-            </label>
-            <label className="rating">
-              to
-              <input type="number" value={filters.maxRating} onChange={set('maxRating')} placeholder="any" step="50" />
-            </label>
-          </div>
-
-          {unjudged > 0 && !progress && (
-            <div className="card notice">
-              <span>
-                <b>{unjudged}</b> of the {filtered.length} games in this selection haven't been checked by Stockfish yet
-                (about {Math.max(1, Math.round((unjudged * (settings.mode === 'deep' ? 2.5 : 1)) / 60))} min). Pick an
-                opening and variation first to make it quicker.
-              </span>
-              <button className="primary" onClick={() => judgeGames(filtered)}>
-                Check {unjudged} games with Stockfish
-              </button>
-            </div>
-          )}
-
-
-          {filtered.length > 0 && (
-            <div className="card recap-cta">
-              <div>
-                <b>Your openings, reviewed</b>
-                {filtered.length} games, told as a story.
-              </div>
-              <button onClick={() => setShowRecap(true)}>▶ Play your recap</button>
-            </div>
-          )}
-          {showRecap && (
-            <Recap games={filtered} username={settings.username} onClose={() => setShowRecap(false)} />
-          )}
-
-          <TopRepertoires games={bySpeed} onPick={pickOpening} token={settings.token} />
-          <SuccessRates games={bySpeed} onPick={pickOpening} />
-
-          {filters.family !== 'all' && filtered.length > 0 && (
-            <Fold title={`About the ${filters.variation === 'all' ? filters.family : filters.variation}`}>
-              <OpeningIdea
-                name={filters.variation === 'all' ? filters.family : `${filters.family}: ${filters.variation}`}
-                games={filtered}
-              />
-            </Fold>
-          )}
-
-          <Fold title="Summary numbers">
-          <div className="tiles">
-            <Tile label="Games" value={summary.games} />
-            <Tile label="Your score" value={`${summary.score}%`} />
-            <Tile label="Avg. opponent rating" value={summary.avgOpp} />
-            <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
-            <Tile label="Mistakes right after theory" value={summary.mistakes} />
-          </div>
-          </Fold>
-        </>
-      )}
-
-      {games.length > 0 && (
-        <>
-          {!singleGame && (
-            <FrequentMistakes
-              groups={groups}
-              boardTheme={settings.board}
-              onPick={(key) => {
-                setSelectedKey(key)
-                detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }}
-            />
-          )}
-          <div ref={detailRef}>
-            {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />}
-          </div>
-
-          <Fold title={`All deviation points (${groups.length})`}>
-            <div className="card list">
-              <div className="list-head">
-                <h2>Your deviation points</h2>
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                  <option value="cost">Most costly overall</option>
-                  <option value="frequent">Most frequent</option>
-                  <option value="worst">Worst single move</option>
-                  <option value="rating">Strongest opponents</option>
-                </select>
-              </div>
-              <p className="muted small">
-                Your first move outside theory in each game. Same position + same move are grouped together.
-              </p>
-              {!groups.length && <p className="muted">No games checked by Stockfish in this selection yet.</p>}
-              <ol>
-                {groups.map((grp) => (
-                  <li key={grp.key}>
-                    <button
-                      className={`dev ${selected?.key === grp.key ? 'active' : ''}`}
-                      onClick={() => setSelectedKey(grp.key)}
-                    >
-                      <span className="dev-move">
-                        {grp.moveNumber}
-                        {grp.color === 'white' ? '.' : '...'} {grp.played.san}
-                      </span>
-                      <span className="dev-open">{grp.opening}</span>
-                      <span className="dev-meta">
-                        {grp.count}× · {grp.avgLoss < 5 ? 'no loss' : `−${formatEval(grp.avgLoss)}`}
-                        {grp.avgOpponent ? ` · opp. avg ${grp.avgOpponent}` : ''}{' '}
-                        <span className={`badge ${severity(grp.avgLoss)}`}>{severity(grp.avgLoss)}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </Fold>
-
-          {!singleGame && (
-            <Fold title="Results by opponent rating">
-              <RatingBands games={filtered} />
-            </Fold>
-          )}
-          {!singleGame && (
-            <Fold title={`All games (${filtered.length})`}>
-              <GameTable games={filtered} onPick={pickGame} />
-            </Fold>
-          )}
-          {!singleGame && (
-            <Fold title="Your repertoire tree">
-              <RepertoireTree
-                tree={tree}
-                orientation={filters.color === 'black' ? 'black' : 'white'}
-                boardTheme={settings.board}
-              />
-            </Fold>
-          )}
-        </>
-      )}
-
-      {SHOW_PLAY && (
-        <Fold title="♟ Play a 2-player game" lazy defaultOpen={!!joinIdFromUrl()} id="play">
-          <PlaySection boardTheme={settings.board} />
-        </Fold>
-      )}
+      {showRecap && <Recap games={filtered} username={settings.username} onClose={() => setShowRecap(false)} />}
 
       <footer className="muted small">
         Games from the Lichess and Chess.com public APIs · Theory from lichess-org/chess-openings and the Lichess
