@@ -125,7 +125,7 @@ const sign = (cp) => `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`
 // bestLine: Stockfish's line from fen. replyLine: Stockfish's line after your move.
 // tried: true when this is a move you tried on the board (not from your games).
 // gameMove: { san, after } = the move from your games in this position and its score, to compare with.
-export function explainDeviation({ fen, played, best, bookMoves = [], bestLine = [], replyLine = [], before, after, tried = false, gameMove = null }) {
+export function explainDeviation({ fen, played, best, bookMoves = [], bestLine = [], replyLine = [], before, after, tried = false, gameMove = null, replyTo = null }) {
   const start = new Chess(fen)
   const me = start.turn()
   const moveNo = Number(fen.split(' ')[5])
@@ -140,7 +140,10 @@ export function explainDeviation({ fen, played, best, bookMoves = [], bestLine =
 
   // --- Theory ---
   let intro
-  if (tried) {
+  if (replyTo) {
+    const side = me === 'w' ? 'White' : 'Black'
+    intro = `Now from ${side}'s side: after ${replyTo}, ${side}'s best answer is ${label(played.san)}. "You" below means ${side}.`
+  } else if (tried) {
     intro = `You tried ${label(played.san)}.`
     if (bookMoves.includes(played.san)) intro += ' That is a theory move.'
     else if (bookMoves.length) intro += ` Theory plays ${bookMoves.slice(0, 3).join(' or ')} here.`
@@ -152,7 +155,9 @@ export function explainDeviation({ fen, played, best, bookMoves = [], bestLine =
 
   // --- Verdict ---
   let verdict
-  if (same || loss < 20) {
+  if (replyTo) {
+    verdict = `It leaves the position ${evalWords(after).replace('for you', `for ${me === 'w' ? 'White' : 'Black'}`)} (${sign(after)}).`
+  } else if (same || loss < 20) {
     verdict = `${tried ? 'Good choice' : 'Good news'}: Stockfish agrees with ${tried ? 'this' : 'your'} move. The position stays ${evalWords(after)} (${sign(after)}).`
   } else if (loss < 50) {
     verdict = `A small concession rather than a mistake: the position goes from ${sign(before)} to ${sign(after)} (${evalWords(after)}).`
@@ -272,13 +277,15 @@ export function explainDeviation({ fen, played, best, bookMoves = [], bestLine =
   if (gameMove && gameMove.san !== played.san) {
     const diff = after - gameMove.after
     const g = label(gameMove.san)
+    const lead = replyTo ? `Compared with ${g}, which your opponents usually played,` : `Compared with ${g} from your games,`
     compare =
       Math.abs(diff) < 20
-        ? `Compared with ${g} from your games, it makes almost no difference (${sign(after)} vs ${sign(gameMove.after)}).`
+        ? `${lead} it makes almost no difference (${sign(after)} vs ${sign(gameMove.after)}).`
         : diff > 0
-          ? `Compared with ${g} from your games, this is about ${(diff / 100).toFixed(1)} pawns better (${sign(after)} vs ${sign(gameMove.after)}).`
-          : `Compared with ${g} from your games, this is about ${(-diff / 100).toFixed(1)} pawns worse (${sign(after)} vs ${sign(gameMove.after)}).`
+          ? `${lead} this is about ${(diff / 100).toFixed(1)} pawns better (${sign(after)} vs ${sign(gameMove.after)}).`
+          : `${lead} this is about ${(-diff / 100).toFixed(1)} pawns worse (${sign(after)} vs ${sign(gameMove.after)}).`
   }
+
 
   return { intro, verdict, why: same || loss < 20 ? [] : why, bestSentence, goodSentence, compare }
 }

@@ -23,6 +23,11 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
   const [ply, setPly] = useState(group.line.length)
   const [explorer, setExplorer] = useState({ status: 'idle' })
   const [live, setLive] = useState(null) // the always-on engine's latest lines
+  // Flipped = look at the board (and the "Why?") from your opponent's side.
+  const [flipped, setFlipped] = useState(false)
+  const myColor = group.color
+  const theirColor = myColor === 'white' ? 'black' : 'white'
+  const orientation = flipped ? theirColor : myColor
 
   // Position and last move for the currently selected ply.
   const { fen, lastMove } = useMemo(() => {
@@ -108,6 +113,19 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
   // move on the board, that move (compared with Stockfish's best and with the
   // move from your games in the same position).
   const target = useMemo(() => {
+    if ((onOriginalLine || ply === 0) && flipped) {
+      // Your opponent's side: their best answer to your move, compared with
+      // what your opponents most often actually played.
+      const c = new Chess(group.fen)
+      c.move(group.played.san)
+      const counts = {}
+      for (const g of group.games) {
+        const san = g.moves?.[group.line.length + 1]
+        if (san) counts[san] = (counts[san] ?? 0) + 1
+      }
+      const gameSan = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+      return { fen: c.fen(), played: null, bookMoves: [], tried: false, reply: true, gameSan }
+    }
     if (onOriginalLine || ply === 0) {
       return { fen: group.fen, played: group.played, bookMoves: group.bookMoves, tried: false, gameSan: null }
     }
@@ -125,8 +143,8 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
       tried: true,
       gameSan,
     }
-  }, [group, moves, ply, onOriginalLine])
-  const targetKey = `${target.fen}|${target.played.uci}`
+  }, [group, moves, ply, onOriginalLine, flipped])
+  const targetKey = `${target.fen}|${target.played?.uci ?? 'reply'}`
 
   // Plain-English explanation. Stockfish looks at the position again to get
   // its full lines (the saved results only keep the best move).
@@ -136,10 +154,16 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
     setExplanation(null)
     ;(async () => {
       const clamp = (x) => Math.max(-1000, Math.min(1000, x))
-      const { fen: f, played, bookMoves, tried, gameSan } = target
+      const { fen: f, bookMoves, tried, gameSan, reply: isReply } = target
+      let { played } = target
       const toUci = (m) => m.from + m.to + (m.promotion ?? '')
       const best = await evaluate(f, depth)
       if (cancelled) return
+      if (isReply) {
+        if (!best.bestMove) return setExplanation({ intro: 'There is no move to answer with here.', verdict: '', why: [] })
+        const m = new Chess(f).move({ from: best.bestMove.slice(0, 2), to: best.bestMove.slice(2, 4), promotion: best.bestMove[4] })
+        played = { san: m.san, uci: toUci(m) }
+      }
       const after = new Chess(f)
       after.move({ from: played.uci.slice(0, 2), to: played.uci.slice(2, 4), promotion: played.uci[4] })
       const reply = await evaluate(after.fen(), depth)
@@ -165,7 +189,9 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
         after: clamp(-reply.score),
         tried,
         gameMove,
+        replyTo: isReply ? `${group.moveNumber}${group.color === 'white' ? '.' : '...'}${group.played.san}` : null,
       })
+      result.replySan = played.san
       if (!cancelled) setExplanation(result)
     })()
     return () => {
@@ -199,16 +225,16 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
       <div className="detail-cols">
         <div className="detail-board">
           <div className="board-row">
-            <EvalBar score={live?.lines?.[0]} orientation={group.color} />
+            <EvalBar score={live?.lines?.[0]} orientation={orientation} />
             <Board
               fen={fen}
-              orientation={group.color}
+              orientation={orientation}
               arrows={arrows}
               lastMove={lastMove}
               theme={boardTheme}
               onMove={onMove}
             />
-            <EvalBar score={live?.lines?.[0]} orientation={group.color} />
+            <EvalBar score={live?.lines?.[0]} orientation={orientation} />
           </div>
 
           <AnalysisCounter games={allGames} />
@@ -227,6 +253,13 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
               </button>
             ))}
             {!explored && <span className="chip next">→ you played {group.played.san}</span>}
+            <button
+              className={`chip flip ${flipped ? 'active' : ''}`}
+              onClick={() => setFlipped((f) => !f)}
+              title="Turn the board around and explain the position from the other side"
+            >
+              ⇅ Flip ({flipped ? `${theirColor === 'white' ? 'White' : 'Black'}'s view` : 'your view'})
+            </button>
             <button className="chip" onClick={() => setPly(Math.max(0, ply - 1))} aria-label="Back">
               ◀
             </button>
@@ -303,7 +336,11 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
           </ul>
 
           <div className="explain">
-            <h3>Why?{target.tried && <span className="muted small"> · the move you tried</span>}</h3>
+            <h3>
+                Why?
+                {target.reply && <span className="muted small"> · from {theirColor === 'white' ? "White's" : "Black's"} side</span>}
+                {target.tried && <span className="muted small"> · the move you tried</span>}
+              </h3>
             {!explanation ? (
               <p className="muted small">Stockfish is looking at this position…</p>
             ) : (
@@ -321,6 +358,9 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                 {explanation.bestSentence && <p className="better">{explanation.bestSentence}</p>}
             {explanation.goodSentence && <p className="better">{explanation.goodSentence}</p>}
             {explanation.compare && <p className="compare">{explanation.compare}</p>}
+            {target.reply && target.gameSan === explanation.replySan && (
+              <p className="compare">Your opponents usually found this move in your games too.</p>
+            )}
               </>
             )}
           </div>
