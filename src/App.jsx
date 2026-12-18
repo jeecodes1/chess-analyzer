@@ -34,6 +34,10 @@ import PlaySection, { joinIdFromUrl } from './components/PlaySection.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
+// The 2-player board (same device + online) is archived for now.
+// Set this to true to bring it back; all its code is still here.
+const SHOW_PLAY = false
+
 const DEFAULT_SETTINGS = { themeVersion: 2, theme: 'recap', board: 'brown', site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
 // Up to this many unchecked games, Stockfish starts by itself. Above it, you press a button.
 const AUTO_LIMIT = 100
@@ -478,9 +482,11 @@ export default function App() {
         </>
       )}
 
-      <Fold title="♟ Play a 2-player game" lazy defaultOpen={!!joinIdFromUrl()} id="play">
-        <PlaySection boardTheme={settings.board} />
-      </Fold>
+      {SHOW_PLAY && (
+        <Fold title="♟ Play a 2-player game" lazy defaultOpen={!!joinIdFromUrl()} id="play">
+          <PlaySection boardTheme={settings.board} />
+        </Fold>
+      )}
 
       <footer className="muted small">
         Games from the Lichess and Chess.com public APIs · Theory from lichess-org/chess-openings and the Lichess

@@ -99,7 +99,6 @@ export function Landing() {
         <ul className="landing-points">
           <li>📉 Your most frequent opening mistakes, explained in plain English</li>
           <li>♟ A live Stockfish board to try better moves</li>
-          <li>🌐 Rated online games with friends</li>
         </ul>
       </div>
       <div className="card landing-card">
