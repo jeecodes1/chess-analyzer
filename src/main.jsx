@@ -17,3 +17,9 @@ createRoot(document.getElementById('root')).render(
     </UserProvider>
   </StrictMode>,
 )
+
+// Turn on the service worker (public/sw.js) so the site can be installed as an
+// app and opens offline. Only on the real site, not while developing.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+}

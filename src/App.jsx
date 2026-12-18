@@ -6,6 +6,7 @@
 //   2. Stockfish only on the games you are looking at (your chosen opening,
 //      variation and rating range). Results are saved, so each game is only
 //      ever checked once.
+import InstallApp from './components/InstallApp.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import SettingsForm from './components/SettingsForm.jsx'
 import DeviationDetail from './components/DeviationDetail.jsx'
@@ -266,6 +267,7 @@ export default function App() {
           <p>Find where your games leave opening theory, and what it costs you.</p>
         </div>
         <div className="header-right">
+          <InstallApp />
           <Account />
           <ThemePicker settings={settings} onChange={setSettings} />
         </div>
