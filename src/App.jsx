@@ -27,6 +27,7 @@ import ThemePicker from './components/ThemePicker.jsx'
 import Recap from './components/Recap.jsx'
 import OpeningIdea from './components/OpeningIdea.jsx'
 import TopRepertoires from './components/TopRepertoires.jsx'
+import SuccessRates from './components/SuccessRates.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -222,6 +223,17 @@ export default function App() {
     mistakes: judged.filter((g) => g.judged.loss >= 100).length,
   }
 
+  // All games in the chosen time control (for the overview tables).
+  const bySpeed = useMemo(
+    () => games.filter((g) => !filters.speed || filters.speed === 'all' || speedOf(g) === filters.speed),
+    [games, filters.speed],
+  )
+  // Clicking an opening in an overview table filters the page to it.
+  const pickOpening = (color, family) => {
+    setFilters({ ...filters, color, family, variation: 'all' })
+    setSelectedKey(null)
+  }
+
   const pickGame = (g) => {
     setSelectedKey(groupKey(g.judged.fen, g.judged.played.san))
     detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -365,13 +377,8 @@ export default function App() {
             <Recap games={filtered} username={settings.username} onClose={() => setShowRecap(false)} />
           )}
 
-          <TopRepertoires
-            games={games.filter((g) => !filters.speed || filters.speed === 'all' || speedOf(g) === filters.speed)}
-            onPick={(color, family) => {
-              setFilters({ ...filters, color, family, variation: 'all' })
-              setSelectedKey(null)
-            }}
-          />
+          <TopRepertoires games={bySpeed} onPick={pickOpening} />
+          <SuccessRates games={bySpeed} onPick={pickOpening} />
 
           <div className="tiles">
             <Tile label="Games" value={summary.games} />
