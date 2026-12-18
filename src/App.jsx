@@ -33,6 +33,7 @@ import FrequentMistakes from './components/FrequentMistakes.jsx'
 import Account from './components/Account.jsx'
 import PlaySection from './components/PlaySection.jsx'
 import HomeBoard from './components/HomeBoard.jsx'
+import Drill from './components/Drill.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -143,6 +144,7 @@ export default function App() {
 
       setSingleGame(onlyLast)
       save('singleGame', onlyLast)
+      save('lastLoad', Date.now())
       setGames(list)
       // Keep your filters if they still match some of the new games; otherwise start fresh.
       let activeFilters = filters
@@ -162,6 +164,48 @@ export default function App() {
   }
 
   const needsJudging = (g) => g.judgedWith !== judgeKey
+
+  // ---------------- Coming back: pick up your newest games by itself ----------------
+  // If your games were loaded before, quietly download your latest 50 and add
+  // the new ones. If nothing is loaded yet but your username is saved, load
+  // everything. Runs once when the site opens.
+  const [newGames, setNewGames] = useState(0)
+  const autoRan = useRef(false)
+  useEffect(() => {
+    if (autoRan.current) return
+    autoRan.current = true
+    const name = settings.username.trim()
+    if (!name || settings.site === 'pgn') return
+    if (!games.length) {
+      run(false)
+      return
+    }
+    if (singleGame || Date.now() - load('lastLoad', 0) < 10 * 60 * 1000) return
+    refresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function refresh() {
+    try {
+      setProgress({ text: 'Looking for your newest games…' })
+      const latest = await fetchGames({ site: settings.site, username: settings.username.trim(), max: 50, token: settings.token })
+      save('lastLoad', Date.now())
+      const known = new Set(games.map((g) => g.id))
+      const fresh = latest.filter((g) => !known.has(g.id))
+      if (!fresh.length) return
+      const book = await loadBook()
+      const added = fresh.map((g) => ({ ...g, ...findDeviation(g, book) }))
+      const list = [...added, ...games].slice(0, Math.max(settings.max, games.length))
+      setGames(list)
+      setNewGames(added.length)
+      const todo = applyFilters(added, filters)
+      if (todo.length) await judgeGames(todo, list)
+    } catch {
+      // No internet or the site is down: keep the games you already have.
+    } finally {
+      setProgress(null)
+    }
+  }
 
   // ---------------- Phase 2: Stockfish on the selected games ----------------
   async function judgeGames(selection, all = games) {
@@ -373,8 +417,9 @@ export default function App() {
       { id: 'last', icon: '⏱', title: 'Analyse my last game', desc: 'Just your most recent game' },
     ] },
     { title: 'Fix your mistakes', needs: true, items: [
-      { id: 'mistakes', icon: '⚠️', title: 'Most frequent mistakes', desc: 'The opening mistakes you repeat most', needs: true },
-      { id: 'board', icon: '♟', title: 'Study board', desc: 'Where you left theory, on a live Stockfish board', needs: true },
+      { id: 'drill', icon: '🎯', title: 'Drill my mistakes', desc: 'A quiz from your own games: find the better move', needs: true },
+      { id: 'mistakes', icon: '⚠️', title: 'Most frequent mistakes', desc: 'The bad opening moves you keep repeating', needs: true },
+      { id: 'board', icon: '♟', title: 'Study board', desc: 'Replay the moment you left the book and try better moves', needs: true },
     ] },
     { title: 'Your openings', needs: true, items: [
       { id: 'repertoire', icon: '📚', title: 'Top repertoires', desc: 'Your main openings, and masters who play them', needs: true },
@@ -383,7 +428,7 @@ export default function App() {
       { id: 'recap', icon: '🎬', title: 'Your openings, reviewed', desc: 'Your openings as a story', needs: true },
     ] },
     { title: 'Stats', needs: true, items: [
-      { id: 'summary', icon: '🔢', title: 'Summary', desc: 'Score, opponents and where you leave theory', needs: true },
+      { id: 'summary', icon: '🔢', title: 'Summary', desc: 'Your score, your opponents, and when you leave the book', needs: true },
       { id: 'bands', icon: '📈', title: 'Results by opponent rating', desc: 'Against weaker and stronger players', needs: true },
       { id: 'games', icon: '🗂', title: 'All games', desc: 'Every game, sortable', needs: true },
     ] },
@@ -392,7 +437,8 @@ export default function App() {
       ...(SHOW_PLAY ? [{ id: 'play', icon: '🤝', title: 'Play a 2-player game', desc: 'On one device or online' }] : []),
     ] },
   ]
-  const MENU = MENU_GROUPS.flatMap((g) => g.items)
+  // 'bot' is not in the list: on phones a big button opens it instead of the side board.
+  const MENU = [...MENU_GROUPS.flatMap((g) => g.items), { id: 'bot', icon: '🤪', title: 'Play Blunder Master' }]
   const current = MENU.find((m) => m.id === view)
   const openItem = (m) => {
     if (m.id === 'recap' && have) return setShowRecap(true)
@@ -410,7 +456,7 @@ export default function App() {
   const deviationList = (
     <div className="card list">
       <div className="list-head">
-        <h2>Your deviation points</h2>
+        <h2>Where you left the book</h2>
         <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
           <option value="cost">Most costly overall</option>
           <option value="frequent">Most frequent</option>
@@ -418,7 +464,7 @@ export default function App() {
           <option value="rating">Strongest opponents</option>
         </select>
       </div>
-      <p className="muted small">Your first move outside theory in each game. Same position + same move are grouped together.</p>
+      <p className="muted small">In each game, your first move that isn't one of the well-known opening moves ("the book"). The same move in the same position is counted together.</p>
       <ol>
         {groups.map((grp) => (
           <li key={grp.key}>
@@ -484,8 +530,8 @@ export default function App() {
             <Tile label="Games" value={summary.games} />
             <Tile label="Your score" value={`${summary.score}%`} />
             <Tile label="Avg. opponent rating" value={summary.avgOpp} />
-            <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
-            <Tile label="Mistakes right after theory" value={summary.mistakes} />
+            <Tile label="Move you usually leave the book" value={summary.avgLeave} />
+            <Tile label="Costly moves right after the book" value={summary.mistakes} />
           </div>
           <FrequentMistakes
             groups={groups}
@@ -495,12 +541,15 @@ export default function App() {
               detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }}
           />
+          <Fold title="🎯 Drill my mistakes" lazy>
+            <Drill groups={groups} boardTheme={settings.board} depth={settings.depth} />
+          </Fold>
         </>
       )}
       {games.length > 0 && (
-        <div className="columns" ref={detailRef}>
-          {deviationList}
+        <div className="all-stack" ref={detailRef}>
           {selected && <DeviationDetail key={selected.key} group={selected} token={settings.token} boardTheme={settings.board} depth={settings.depth} allGames={games} />}
+          {deviationList}
         </div>
       )}
       {have && (
@@ -573,8 +622,8 @@ export default function App() {
               <Tile label="Games" value={summary.games} />
               <Tile label="Your score" value={`${summary.score}%`} />
               <Tile label="Avg. opponent rating" value={summary.avgOpp} />
-              <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
-              <Tile label="Mistakes right after theory" value={summary.mistakes} />
+              <Tile label="Move you usually leave the book" value={summary.avgLeave} />
+              <Tile label="Costly moves right after the book" value={summary.mistakes} />
             </div>
             <FrequentMistakes
               groups={groups}
@@ -654,10 +703,10 @@ export default function App() {
             <div className="card muted">No games checked by Stockfish in this selection yet.</div>
           )}
         </div>
-        <Fold title={`All deviation points (${groups.length})`}>
+        <Fold title={`Every move where you left the book (${groups.length})`}>
           <div className="card list">
             <div className="list-head">
-              <h2>Your deviation points</h2>
+              <h2>Where you left the book</h2>
               <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                 <option value="cost">Most costly overall</option>
                 <option value="frequent">Most frequent</option>
@@ -665,7 +714,7 @@ export default function App() {
                 <option value="rating">Strongest opponents</option>
               </select>
             </div>
-            <p className="muted small">Your first move outside theory in each game. Same position + same move are grouped together.</p>
+            <p className="muted small">In each game, your first move that isn't one of the well-known opening moves ("the book"). The same move in the same position is counted together.</p>
             <ol>
               {groups.map((grp) => (
                 <li key={grp.key}>
@@ -694,6 +743,13 @@ export default function App() {
         </Fold>
       </>
     )
+  else if (view === 'drill')
+    page = (
+      <>
+        {filtersBar}
+        <Drill groups={groups} boardTheme={settings.board} depth={settings.depth} />
+      </>
+    )
   else if (view === 'summary')
     page = (
       <>
@@ -702,8 +758,8 @@ export default function App() {
           <Tile label="Games" value={summary.games} />
           <Tile label="Your score" value={`${summary.score}%`} />
           <Tile label="Avg. opponent rating" value={summary.avgOpp} />
-          <Tile label="Avg. move you leave theory" value={summary.avgLeave} />
-          <Tile label="Mistakes right after theory" value={summary.mistakes} />
+          <Tile label="Move you usually leave the book" value={summary.avgLeave} />
+          <Tile label="Costly moves right after the book" value={summary.mistakes} />
         </div>
       </>
     )
@@ -738,6 +794,7 @@ export default function App() {
         </div>
       </div>
     )
+  else if (view === 'bot') page = <HomeBoard />
   else if (view === 'play' && SHOW_PLAY) page = <PlaySection boardTheme={settings.board} />
 
   return (
@@ -753,6 +810,20 @@ export default function App() {
         <div className="home-layout">
         <nav className="menu">
           {progress && progressBar}
+          {newGames > 0 && !progress && (
+            <div className="card notice new-games">
+              <span>
+                ✓ Added your {newGames} newest game{newGames > 1 ? 's' : ''} since last time.
+              </span>
+            </div>
+          )}
+          <button className="primary phone-only bot-button" onClick={() => go('bot')}>
+            🤪 Play Blunder Master <span className="small">(rating −∞)</span>
+          </button>
+          <p className="muted small menu-hint">
+            "The book" (also called theory) means the well-known opening moves that strong players use. Blunder Away
+            finds the first move where you left it, and whether that cost you.
+          </p>
           {MENU_GROUPS.map((g) => (
             <section key={g.title} className="menu-group">
               <h3>{g.title}</h3>
@@ -773,7 +844,9 @@ export default function App() {
             </section>
           ))}
         </nav>
-        <HomeBoard />
+        <div className="desktop-only home-side">
+          <HomeBoard />
+        </div>
         </div>
       ) : (
         <main className={`section-page ${['repertoire', 'rates', 'mistakes', 'bands', 'games', 'tree'].includes(view) ? 'hide-title' : ''}`}>

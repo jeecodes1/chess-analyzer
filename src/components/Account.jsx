@@ -86,7 +86,7 @@ export function SignInPanel() {
 }
 
 // The home page for visitors who aren't signed in.
-export function Landing() {
+export function Landing({ onGuest }) {
   const invited = new URLSearchParams(location.search).get('play')
   return (
     <div className="landing">
@@ -95,7 +95,7 @@ export function Landing() {
         <p className="landing-sub">
           {invited
             ? 'A friend invited you to a game of chess. Sign in or create a free account to join.'
-            : 'Find where your games leave opening theory, see what it costs you, and fix your repertoire.'}
+            : 'See the moment your games leave the well-known opening moves, what it costs you, and practise the better move.'}
         </p>
         <ul className="landing-points">
           <li>📉 Your most frequent opening mistakes, explained in plain English</li>
@@ -108,6 +108,14 @@ export function Landing() {
       <div className="card landing-card">
         <h2>{invited ? 'Sign in to play' : 'Sign in or sign up'}</h2>
         <SignInPanel />
+        {!invited && onGuest && (
+          <div className="guest-try">
+            <span className="muted small">Just looking?</span>
+            <button className="secondary" onClick={onGuest}>
+              Try it first, no account →
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -116,12 +124,29 @@ export function Landing() {
 // Header: your name and Sign out.
 export default function Account() {
   const user = useUser()
-  if (!user) return null
+  if (!user)
+    return (
+      <div className="account">
+        <span className="account-name">Guest</span>
+        <button
+          className="chip"
+          onClick={() => {
+            localStorage.removeItem('guest')
+            location.reload()
+          }}
+        >
+          Sign in
+        </button>
+      </div>
+    )
   return (
     <div className="account">
       {avatarOf(user) && <img src={avatarOf(user)} alt="" className="avatar" />}
       <span className="account-name">{displayName(user)}</span>
-      <button className="chip" onClick={() => signOut()}>
+      <button className="chip" onClick={() => {
+          localStorage.removeItem('guest')
+          signOut()
+        }}>
         Sign out
       </button>
     </div>

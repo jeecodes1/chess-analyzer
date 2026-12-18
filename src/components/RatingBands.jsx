@@ -27,9 +27,9 @@ export default function RatingBands({ games }) {
               <th>Opponent rating</th>
               <th>Games</th>
               <th>Your score</th>
-              <th>Avg. move you leave theory</th>
+              <th>Move you usually leave the book</th>
               <th>Avg. cost of first move on your own</th>
-              <th>Mistakes right after theory</th>
+              <th>Costly moves right after the book</th>
             </tr>
           </thead>
           <tbody>

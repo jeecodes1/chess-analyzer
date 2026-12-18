@@ -449,3 +449,42 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .results-title { margin: 18px 0 8px; }
 .more-links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 16px 0; }
 @media (max-width: 900px) { .home-board { position: static; } }
+
+/* Everything page: main board full width, the list of moves below it. */
+.all-stack { display: flex; flex-direction: column; gap: 16px; }
+.all-stack > * { min-width: 0; }
+.all-stack .list ol { max-height: 360px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px; }
+
+/* ---------- Drill my mistakes ---------- */
+.drill-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; margin-bottom: 8px; }
+.drill-score { color: var(--accent); }
+.drill-body { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 20px; margin-top: 14px; align-items: start; }
+@media (max-width: 800px) { .drill-body { grid-template-columns: 1fr; } }
+.drill-opening { font-weight: 700; font-size: 1.1rem; margin: 0 0 6px; }
+.drill-ask { font-weight: 700; font-size: 1.05rem; }
+.bad-move { color: #e74c3c; }
+.drill-result { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+.drill-result.good { background: rgba(46, 204, 113, .15); border: 1px solid rgba(46, 204, 113, .6); }
+.drill-result.bad { background: rgba(231, 76, 60, .12); border: 1px solid rgba(231, 76, 60, .5); }
+.drill-result.answer { background: rgba(52, 152, 219, .12); border: 1px solid rgba(52, 152, 219, .5); }
+.drill-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.drill-reset { margin-top: 16px; }
+.new-games { margin: 0 0 10px; }
+.menu-hint { margin: 0 4px 12px; }
+
+/* ---------- Guest mode + slimmer phone layout ---------- */
+.guest-try { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(127,127,127,.4); }
+.home-side { position: sticky; top: 16px; width: 100%; display: flex; justify-content: center; }
+.home-side .home-board { position: static; }
+.phone-only { display: none; }
+.bot-button { width: 100%; margin: 0 0 14px; padding: 14px; font-size: 1.05rem; }
+.section-page .home-board { margin: 0 auto; }
+@media (max-width: 900px) {
+  .desktop-only { display: none !important; }
+  .phone-only { display: block; }
+  .home-layout .menu-item { padding: 8px 10px; }
+  .home-layout .menu-text .muted { display: none; }
+  .home-layout .menu-group { margin-bottom: 8px; }
+  .home-layout .menu-group h3 { margin: 6px 0 4px; font-size: .8rem; }
+  .menu-hint { display: none; }
+}

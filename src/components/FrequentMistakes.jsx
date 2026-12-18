@@ -36,7 +36,7 @@ export default function FrequentMistakes({ groups, onPick, boardTheme }) {
     <div className="card freq">
       <h2>Your most frequent mistakes</h2>
       <p className="muted small">
-        Moves out of theory that cost you half a pawn or more, grouped by opening. The number is how many games you played
+        Your first moves after the book that cost you half a pawn or more, grouped by opening. The number is how many games you played
         that same move in that same position. Click an opening's name to see its top {OPENED}, or a move to study it on the board.
       </p>
       {!families.length && <p className="muted">No repeated mistakes in the games checked so far. Nice!</p>}

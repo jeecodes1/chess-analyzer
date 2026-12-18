@@ -9,14 +9,14 @@ export default function LastGameCard({ game }) {
 
   let verdict
   if (!d || !j) {
-    verdict = 'This game never left known theory (or ended before you had to play a move of your own).'
+    verdict = 'This game never left the well-known opening moves (or ended before you had to play a move of your own).'
   } else {
     const who =
       d.leftBy === 'you'
-        ? 'You left theory'
+        ? 'You left the book'
         : d.leftBy === 'opponent'
-          ? 'Your opponent left theory first'
-          : 'Known theory ran out'
+          ? 'Your opponent left the book first'
+          : 'The book ran out'
     const moveText = `${j.moveNumber}${game.playerColor === 'white' ? '.' : '...'} ${j.played.san}`
     if (j.best.uci === j.played.uci || j.loss < 5) {
       verdict = `${who} at move ${Math.floor(d.ply / 2) + 1}. Your first move on your own, ${moveText}, was Stockfish's top choice.`
