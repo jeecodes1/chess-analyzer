@@ -354,3 +354,9 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .tp-moves li { break-inside: avoid; }
 .tp-move { background: none; border: 0; color: inherit; font: inherit; padding: 1px 6px; border-radius: 6px; cursor: pointer; min-width: 54px; text-align: left; }
 .tp-move.active { background: var(--accent); color: var(--accent-ink); }
+.tabs { display: flex; gap: 6px; padding: 4px 12px 8px; flex-wrap: wrap; }
+.online-start { padding: 4px 12px 12px; }
+.online-start select { margin-left: 4px; }
+.invite-row { display: flex; gap: 6px; }
+.invite-row input { flex: 1; min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); }
+.online-dot { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-weight: 600; }

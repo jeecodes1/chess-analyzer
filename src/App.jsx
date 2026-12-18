@@ -29,7 +29,7 @@ import OpeningIdea from './components/OpeningIdea.jsx'
 import TopRepertoires from './components/TopRepertoires.jsx'
 import SuccessRates from './components/SuccessRates.jsx'
 import FrequentMistakes from './components/FrequentMistakes.jsx'
-import TwoPlayerBoard from './components/TwoPlayerBoard.jsx'
+import PlaySection, { joinIdFromUrl } from './components/PlaySection.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -474,8 +474,8 @@ export default function App() {
         </>
       )}
 
-      <Fold title="♟ Play a 2-player game" lazy>
-        <TwoPlayerBoard boardTheme={settings.board} />
+      <Fold title="♟ Play a 2-player game" lazy defaultOpen={!!joinIdFromUrl()} id="play">
+        <PlaySection boardTheme={settings.board} />
       </Fold>
 
       <footer className="muted small">
@@ -489,10 +489,14 @@ export default function App() {
 // A section that stays closed until you click its title.
 // lazy: only build the contents once it is opened (a board needs to be
 // visible when it is first drawn, so it knows its size).
-function Fold({ title, children, lazy = false }) {
-  const [open, setOpen] = useState(false)
+function Fold({ title, children, lazy = false, defaultOpen = false, id }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (defaultOpen) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [defaultOpen])
   return (
-    <details className="card fold" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details ref={ref} id={id} className="card fold" open={defaultOpen || undefined} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{title}</summary>
       <div className="fold-body">{!lazy || open ? children : null}</div>
     </details>
