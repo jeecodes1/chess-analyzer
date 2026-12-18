@@ -284,3 +284,9 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 .detail-cols { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .detail-info > .engine:first-child { margin-top: 12px; }
 @media (max-width: 900px) { .detail-cols { grid-template-columns: 1fr; } }
+.freq-open { background: none; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.freq-open:hover { text-decoration: underline; }
+.freq-toggle { font-size: .8rem; font-weight: 700; color: var(--accent, #e74c3c); white-space: nowrap; }
+.freq-family.opened { grid-column: 1 / -1; }
+.freq-family.opened ul { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.explain .compare { font-weight: 600; border-top: 1px dashed rgba(127,127,127,.4); padding-top: 8px; }

@@ -104,35 +104,75 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
   const startNumber = Number(fen.split(' ')[5])
   const whiteToMove = fen.split(' ')[1] === 'w'
 
+  // The move to explain: the one from your games, or, once you try your own
+  // move on the board, that move (compared with Stockfish's best and with the
+  // move from your games in the same position).
+  const target = useMemo(() => {
+    if (onOriginalLine || ply === 0) {
+      return { fen: group.fen, played: group.played, bookMoves: group.bookMoves, tried: false, gameSan: null }
+    }
+    const c = new Chess()
+    for (const san of moves.slice(0, ply - 1)) c.move(san)
+    const before = c.fen()
+    const m = c.move(moves[ply - 1])
+    const prefix = moves.slice(0, ply - 1).every((san, i) => group.line[i] === san)
+    const atDev = prefix && ply - 1 === group.line.length
+    const gameSan = prefix ? (atDev ? group.played.san : group.line[ply - 1]) : null
+    return {
+      fen: before,
+      played: { san: m.san, uci: m.from + m.to + (m.promotion ?? '') },
+      bookMoves: atDev ? group.bookMoves : [],
+      tried: true,
+      gameSan,
+    }
+  }, [group, moves, ply, onOriginalLine])
+  const targetKey = `${target.fen}|${target.played.uci}`
+
   // Plain-English explanation. Stockfish looks at the position again to get
   // its full lines (the saved results only keep the best move).
   const [explanation, setExplanation] = useState(null)
   useEffect(() => {
     let cancelled = false
+    setExplanation(null)
     ;(async () => {
       const clamp = (x) => Math.max(-1000, Math.min(1000, x))
-      const best = await evaluate(group.fen, depth)
-      const after = new Chess(group.fen)
-      after.move({ from: group.played.uci.slice(0, 2), to: group.played.uci.slice(2, 4), promotion: group.played.uci[4] })
+      const { fen: f, played, bookMoves, tried, gameSan } = target
+      const toUci = (m) => m.from + m.to + (m.promotion ?? '')
+      const best = await evaluate(f, depth)
+      if (cancelled) return
+      const after = new Chess(f)
+      after.move({ from: played.uci.slice(0, 2), to: played.uci.slice(2, 4), promotion: played.uci[4] })
       const reply = await evaluate(after.fen(), depth)
-      const bestUci = best.bestMove ?? group.best.uci
-      const bestSan = new Chess(group.fen).move({ from: bestUci.slice(0, 2), to: bestUci.slice(2, 4), promotion: bestUci[4] }).san
+      if (cancelled) return
+      let gameMove = null
+      if (gameSan && gameSan !== played.san) {
+        const g = new Chess(f)
+        g.move(gameSan)
+        const gEval = await evaluate(g.fen(), depth)
+        if (cancelled) return
+        gameMove = { san: gameSan, after: clamp(-gEval.score) }
+      }
+      const bestUci = best.bestMove ?? played.uci
+      const bestSan = new Chess(f).move({ from: bestUci.slice(0, 2), to: bestUci.slice(2, 4), promotion: bestUci[4] })
       const result = explainDeviation({
-        fen: group.fen,
-        played: group.played,
-        best: { san: bestSan, uci: bestUci },
-        bookMoves: group.bookMoves,
+        fen: f,
+        played,
+        best: { san: bestSan.san, uci: toUci(bestSan) },
+        bookMoves,
         bestLine: best.pv,
         replyLine: reply.pv,
         before: clamp(best.score),
         after: clamp(-reply.score),
+        tried,
+        gameMove,
       })
       if (!cancelled) setExplanation(result)
     })()
     return () => {
       cancelled = true
     }
-  }, [group, depth])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey, depth])
 
   // Ask the Lichess explorer what masters play here (only with a token).
   useEffect(() => {
@@ -263,7 +303,7 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
           </ul>
 
           <div className="explain">
-            <h3>Why?</h3>
+            <h3>Why?{target.tried && <span className="muted small"> · the move you tried</span>}</h3>
             {!explanation ? (
               <p className="muted small">Stockfish is looking at this position…</p>
             ) : (
@@ -279,6 +319,8 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                   </ul>
                 )}
                 {explanation.bestSentence && <p className="better">{explanation.bestSentence}</p>}
+            {explanation.goodSentence && <p className="better">{explanation.goodSentence}</p>}
+            {explanation.compare && <p className="compare">{explanation.compare}</p>}
               </>
             )}
           </div>

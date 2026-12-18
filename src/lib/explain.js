@@ -123,7 +123,9 @@ const sign = (cp) => `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`
 
 // fen: position before your move. played/best: { san, uci }.
 // bestLine: Stockfish's line from fen. replyLine: Stockfish's line after your move.
-export function explainDeviation({ fen, played, best, bookMoves = [], bestLine = [], replyLine = [], before, after }) {
+// tried: true when this is a move you tried on the board (not from your games).
+// gameMove: { san, after } = the move from your games in this position and its score, to compare with.
+export function explainDeviation({ fen, played, best, bookMoves = [], bestLine = [], replyLine = [], before, after, tried = false, gameMove = null }) {
   const start = new Chess(fen)
   const me = start.turn()
   const moveNo = Number(fen.split(' ')[5])
@@ -138,7 +140,11 @@ export function explainDeviation({ fen, played, best, bookMoves = [], bestLine =
 
   // --- Theory ---
   let intro
-  if (bookMoves.length && !bookMoves.includes(played.san)) {
+  if (tried) {
+    intro = `You tried ${label(played.san)}.`
+    if (bookMoves.includes(played.san)) intro += ' That is a theory move.'
+    else if (bookMoves.length) intro += ` Theory plays ${bookMoves.slice(0, 3).join(' or ')} here.`
+  } else if (bookMoves.length && !bookMoves.includes(played.san)) {
     intro = `Theory plays ${bookMoves.slice(0, 3).join(' or ')} here. You chose ${label(played.san)} instead.`
   } else {
     intro = `This is where you were on your own: ${label(played.san)}.`
@@ -147,7 +153,7 @@ export function explainDeviation({ fen, played, best, bookMoves = [], bestLine =
   // --- Verdict ---
   let verdict
   if (same || loss < 20) {
-    verdict = `Good news: Stockfish agrees with your move. The position stays ${evalWords(after)} (${sign(after)}).`
+    verdict = `${tried ? 'Good choice' : 'Good news'}: Stockfish agrees with ${tried ? 'this' : 'your'} move. The position stays ${evalWords(after)} (${sign(after)}).`
   } else if (loss < 50) {
     verdict = `A small concession rather than a mistake: the position goes from ${sign(before)} to ${sign(after)} (${evalWords(after)}).`
   } else {
@@ -236,12 +242,7 @@ export function explainDeviation({ fen, played, best, bookMoves = [], bestLine =
 
     // --- What the better move does ---
     const b = new Chess(fen).move({ from: best.uci.slice(0, 2), to: best.uci.slice(2, 4), promotion: best.uci[4] })
-    if (b.san.startsWith('O-O')) better.push('castles, bringing the king to safety and connecting the rooks')
-    if (b.captured) better.push(`takes the ${NAME[b.captured]} on ${b.to}`)
-    if (b.san.includes('+')) better.push('comes with check')
-    if ('nb'.includes(b.piece) && [...START[me].n, ...START[me].b].includes(b.from)) better.push('develops a new piece')
-    if (b.piece === 'p' && 'cde'.includes(b.from[0]) && !b.captured) better.push('claims space in the centre')
-    if (bookMoves.includes(b.san)) better.push('is also the main theory move')
+    better.push(...strengths(b, me, bookMoves))
     const bl2 = playLine(afterBest, bestLine.slice(1), 7)
     const gain = settled(bl2, me, false) - balance(start, me)
     if (gain >= 1 && !b.captured && before >= 60 * gain) better.push(`wins ${pawnsText(gain)} in Stockfish's line`)
@@ -258,7 +259,40 @@ export function explainDeviation({ fen, played, best, bookMoves = [], bestLine =
         }.`
       : null
 
-  return { intro, verdict, why: same || loss < 20 ? [] : why, bestSentence }
+  // A good move: say what it does well.
+  let goodSentence = null
+  if (same || loss < 20) {
+    const m = new Chess(fen).move({ from: played.uci.slice(0, 2), to: played.uci.slice(2, 4), promotion: played.uci[4] })
+    const good = strengths(m, me, bookMoves)
+    if (good.length) goodSentence = `${label(played.san)} works because it ${joinAnd(good)}.`
+  }
+
+  // Compared with the move from your games in this same position.
+  let compare = null
+  if (gameMove && gameMove.san !== played.san) {
+    const diff = after - gameMove.after
+    const g = label(gameMove.san)
+    compare =
+      Math.abs(diff) < 20
+        ? `Compared with ${g} from your games, it makes almost no difference (${sign(after)} vs ${sign(gameMove.after)}).`
+        : diff > 0
+          ? `Compared with ${g} from your games, this is about ${(diff / 100).toFixed(1)} pawns better (${sign(after)} vs ${sign(gameMove.after)}).`
+          : `Compared with ${g} from your games, this is about ${(-diff / 100).toFixed(1)} pawns worse (${sign(after)} vs ${sign(gameMove.after)}).`
+  }
+
+  return { intro, verdict, why: same || loss < 20 ? [] : why, bestSentence, goodSentence, compare }
+}
+
+// What a move does well, in short phrases ("develops a new piece").
+function strengths(m, me, bookMoves) {
+  const out = []
+  if (m.san.startsWith('O-O')) out.push('castles, bringing the king to safety and connecting the rooks')
+  if (m.captured) out.push(`takes the ${NAME[m.captured]} on ${m.to}`)
+  if (m.san.includes('+')) out.push('comes with check')
+  if ('nb'.includes(m.piece) && [...START[me].n, ...START[me].b].includes(m.from)) out.push('develops a new piece')
+  if (m.piece === 'p' && 'cde'.includes(m.from[0]) && !m.captured) out.push('claims space in the centre')
+  if (bookMoves.includes(m.san)) out.push('is also the main theory move')
+  return out
 }
 
 function joinAnd(list) {
