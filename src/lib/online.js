@@ -1,63 +1,73 @@
-// Online games between two browsers, with no accounts and no server of our own.
+// Online games between two browsers.
 //
-// PeerJS (peerjs.com) uses WebRTC to connect two browsers directly. The free
-// public PeerJS server only introduces them to each other; after that the
-// moves travel straight between the two players.
+// Both players join the same Supabase Realtime "channel" (named after the
+// game) and send each other small messages like { type: 'move', san: 'e4' }.
+// Messages go through Supabase's servers, so it works on any network
+// (home wifi, mobile data, school or office networks).
 //
-// The host creates a game and gets an id; the link ?play=<id> lets a friend
-// join. Messages are small objects like { type: 'move', san: 'e4' }.
-import Peer from 'peerjs'
+// The host creates a game id; the link ?play=<id> lets a friend join.
+import { supabase } from './supabase.js'
 
-// For testing you can point at your own PeerJS server with ?peerhost=host:port
-function peerOptions() {
-  const custom = new URLSearchParams(location.search).get('peerhost')
-  if (!custom) return { debug: 0 }
-  const [host, port] = custom.split(':')
-  return { host, port: Number(port), path: '/', secure: false, debug: 0 }
+const newId = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6)
+
+function open(gameId, role, handlers) {
+  let connected = false
+  let closed = false
+  let retry = null
+  const ch = supabase.channel(`chess-game-${gameId}`, {
+    config: { broadcast: { self: false, ack: true }, presence: { key: role } },
+  })
+  const send = (msg) => ch.send({ type: 'broadcast', event: 'msg', payload: msg })
+  const connect = () => {
+    if (connected) return
+    connected = true
+    clearInterval(retry)
+    handlers.onConnected?.()
+  }
+
+  ch.on('broadcast', { event: 'msg' }, ({ payload: msg }) => {
+    // Handshake: the guest says "join" until the host answers "joined".
+    if (msg.type === 'join') {
+      if (role === 'host') {
+        send({ type: 'joined' })
+        connect()
+      }
+      return
+    }
+    if (msg.type === 'joined') {
+      if (role === 'guest') connect()
+      return
+    }
+    handlers.onMessage?.(msg)
+  })
+  ch.on('presence', { event: 'leave' }, ({ key }) => {
+    if (key !== role && connected) handlers.onClosed?.()
+  })
+  ch.subscribe(async (status) => {
+    if (status === 'SUBSCRIBED') {
+      await ch.track({ role, at: Date.now() })
+      if (role === 'host') handlers.onOpen?.(gameId)
+      else {
+        send({ type: 'join' })
+        retry = setInterval(() => !connected && send({ type: 'join' }), 2000)
+        setTimeout(() => {
+          if (!connected && !closed) handlers.onError?.("Couldn't find that game. Ask your friend to keep their page open, or for a new link.")
+        }, 20000)
+      }
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      handlers.onError?.("Couldn't reach the game server. Check your internet and try again.")
+    }
+  })
+  return {
+    send,
+    close: () => {
+      closed = true
+      clearInterval(retry)
+      supabase.removeChannel(ch)
+    },
+  }
 }
-
-const newId = () => 'lofym-' + Math.random().toString(36).slice(2, 10)
 
 // handlers: { onOpen(id), onConnected(), onMessage(msg), onClosed(), onError(text) }
-export function hostGame(handlers) {
-  const peer = new Peer(newId(), peerOptions())
-  let conn = null
-  peer.on('open', (id) => handlers.onOpen?.(id))
-  peer.on('connection', (c) => {
-    if (conn) return c.close() // a third person: the game is full
-    conn = c
-    wire(c, handlers)
-  })
-  peer.on('error', (e) => handlers.onError?.(errorText(e)))
-  return {
-    send: (msg) => conn?.open && conn.send(msg),
-    close: () => peer.destroy(),
-  }
-}
-
-export function joinGame(hostId, handlers) {
-  const peer = new Peer(peerOptions())
-  let conn = null
-  peer.on('open', () => {
-    conn = peer.connect(hostId, { reliable: true })
-    wire(conn, handlers)
-  })
-  peer.on('error', (e) => handlers.onError?.(errorText(e)))
-  return {
-    send: (msg) => conn?.open && conn.send(msg),
-    close: () => peer.destroy(),
-  }
-}
-
-function wire(c, h) {
-  c.on('open', () => h.onConnected?.())
-  c.on('data', (msg) => h.onMessage?.(msg))
-  c.on('close', () => h.onClosed?.())
-}
-
-function errorText(e) {
-  if (e.type === 'peer-unavailable') return "That game isn't open any more. Ask your friend for a new link."
-  if (e.type === 'network' || e.type === 'server-error') return "Couldn't reach the game server. Check your internet and try again."
-  if (e.type === 'browser-incompatible') return 'This browser does not support online games.'
-  return `Connection problem (${e.type ?? e.message}).`
-}
+export const hostGame = (handlers) => open(newId(), 'host', handlers)
+export const joinGame = (gameId, handlers) => open(gameId, 'guest', handlers)

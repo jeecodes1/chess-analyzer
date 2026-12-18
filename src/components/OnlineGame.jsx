@@ -55,8 +55,6 @@ export default function OnlineGame({ boardTheme, joinId }) {
       const url = new URL(location.href)
       url.search = ''
       url.searchParams.set('play', id)
-      const peerhost = new URLSearchParams(location.search).get('peerhost')
-      if (peerhost) url.searchParams.set('peerhost', peerhost)
       setLink(url.toString())
       setPhase('waiting')
     },

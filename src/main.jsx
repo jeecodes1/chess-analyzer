@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
+import Gate from './Gate.jsx'
 import { UserProvider } from './components/Account.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import { load } from './lib/storage.js'
@@ -13,7 +13,7 @@ applyPageTheme(saved.themeVersion === 2 ? saved.theme : 'recap')
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <UserProvider>
-      <App />
+      <Gate />
     </UserProvider>
   </StrictMode>,
 )
