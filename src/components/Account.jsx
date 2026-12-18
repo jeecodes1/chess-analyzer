@@ -1,6 +1,6 @@
 // Accounts: who is signed in, the sign-in panel, the home (landing) page and
 // the name + Sign out button in the header.
-import InstallApp from './InstallApp.jsx'
+import InstallApp, { AndroidDownload } from './InstallApp.jsx'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase, signInWithGitHub, signInWithEmail, signOut, displayName, avatarOf } from '../lib/supabase.js'
 
@@ -102,7 +102,7 @@ export function Landing() {
           <li>♟ A live Stockfish board to try better moves</li>
         </ul>
         <div className="landing-install">
-          <InstallApp />
+          <InstallApp /> <AndroidDownload always />
         </div>
       </div>
       <div className="card landing-card">

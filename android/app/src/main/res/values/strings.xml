@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Openings</string>
+    <string name="asset_statements">[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "web", "site": "https://jeecodes1.github.io" } }]</string>
+</resources>
