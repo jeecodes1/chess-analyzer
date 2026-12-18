@@ -423,3 +423,6 @@ table.top-rep tr.clickable:hover { background: var(--hover); }
 [data-theme='cyberpunk'] .menu-item { border-radius: 0; border-left: 3px solid #fcee0a; }
 [data-theme='neon'] .menu-item:hover:not(:disabled) { box-shadow: 0 0 14px rgba(0, 255, 213, 0.35); }
 .hide-title > .card > h2:first-child { display: none; }
+.menu-group { max-width: 720px; margin: 0 auto 18px; }
+.menu-group h3 { margin: 0 0 8px 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.menu-hint { max-width: 720px; margin: 8px auto; text-align: center; }

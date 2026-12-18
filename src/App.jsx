@@ -365,21 +365,32 @@ export default function App() {
   )
 
   const have = games.length > 0 && !singleGame
-  const MENU = [
-    { id: 'analyse', icon: '🔍', title: 'Analyse my games', desc: games.length ? `${games.length} games loaded · load again or change player` : 'Start here: download your Lichess or Chess.com games' },
-    { id: 'last', icon: '⏱', title: 'Analyse my last game', desc: 'Just your most recent game' },
-    { id: 'recap', icon: '🎬', title: 'Your openings, reviewed', desc: 'Your year in openings, as a story', needs: true },
-    { id: 'repertoire', icon: '📚', title: 'Top repertoires', desc: 'Your main openings with each colour, and masters who play them', needs: true },
-    { id: 'rates', icon: '📊', title: 'Success and failure rates', desc: 'Your best and worst openings with White and Black', needs: true },
-    { id: 'mistakes', icon: '⚠️', title: 'Most frequent mistakes', desc: 'The opening mistakes you repeat most', needs: true },
-    { id: 'board', icon: '♟', title: 'Study board', desc: 'Every move where you left theory, on a live Stockfish board', needs: true },
-    { id: 'summary', icon: '🔢', title: 'Summary numbers', desc: 'Score, opponents and where you leave theory', needs: true },
-    { id: 'bands', icon: '📈', title: 'Results by opponent rating', desc: 'How you do against weaker and stronger players', needs: true },
-    { id: 'games', icon: '🗂', title: 'All games', desc: 'Every game, sortable', needs: true },
-    { id: 'tree', icon: '🌳', title: 'Repertoire tree', desc: 'The moves you actually play, with mini boards', needs: true },
-    { id: 'settings', icon: '🎨', title: 'Look and app', desc: 'Themes, board colours, install the app' },
-    ...(SHOW_PLAY ? [{ id: 'play', icon: '🤝', title: 'Play a 2-player game', desc: 'On one device or online' }] : []),
+  const MENU_GROUPS = [
+    { title: 'Start', items: [
+      { id: 'analyse', icon: '🔍', title: 'Analyse my games', desc: games.length ? `${games.length} games loaded · load again or change player` : 'Download your Lichess or Chess.com games' },
+      { id: 'last', icon: '⏱', title: 'Analyse my last game', desc: 'Just your most recent game' },
+    ] },
+    { title: 'Fix your mistakes', needs: true, items: [
+      { id: 'mistakes', icon: '⚠️', title: 'Most frequent mistakes', desc: 'The opening mistakes you repeat most', needs: true },
+      { id: 'board', icon: '♟', title: 'Study board', desc: 'Where you left theory, on a live Stockfish board', needs: true },
+    ] },
+    { title: 'Your openings', needs: true, items: [
+      { id: 'repertoire', icon: '📚', title: 'Top repertoires', desc: 'Your main openings, and masters who play them', needs: true },
+      { id: 'rates', icon: '📊', title: 'Success and failure rates', desc: 'Your best and worst openings with each colour', needs: true },
+      { id: 'tree', icon: '🌳', title: 'Repertoire tree', desc: 'The moves you actually play', needs: true },
+      { id: 'recap', icon: '🎬', title: 'Your openings, reviewed', desc: 'Your openings as a story', needs: true },
+    ] },
+    { title: 'Stats', needs: true, items: [
+      { id: 'summary', icon: '🔢', title: 'Summary', desc: 'Score, opponents and where you leave theory', needs: true },
+      { id: 'bands', icon: '📈', title: 'Results by opponent rating', desc: 'Against weaker and stronger players', needs: true },
+      { id: 'games', icon: '🗂', title: 'All games', desc: 'Every game, sortable', needs: true },
+    ] },
+    { title: 'Settings', items: [
+      { id: 'settings', icon: '🎨', title: 'Look and app', desc: 'Themes, board colours, install the app' },
+      ...(SHOW_PLAY ? [{ id: 'play', icon: '🤝', title: 'Play a 2-player game', desc: 'On one device or online' }] : []),
+    ] },
   ]
+  const MENU = MENU_GROUPS.flatMap((g) => g.items)
   const current = MENU.find((m) => m.id === view)
   const openItem = (m) => {
     if (m.needs && !have) return
@@ -566,23 +577,26 @@ export default function App() {
       {view === 'menu' || !current || (current.needs && !have) ? (
         <nav className="menu">
           {progress && progressBar}
-          <ul>
-            {MENU.map((m) => {
-              const locked = m.needs && !have
-              return (
-                <li key={m.id}>
-                  <button className={`menu-item ${locked ? 'locked' : ''}`} onClick={() => openItem(m)} disabled={locked}>
-                    <span className="menu-icon">{m.icon}</span>
-                    <span className="menu-text">
-                      <b>{m.title}</b>
-                      <span className="muted small">{locked ? 'Analyse your games first' : m.desc}</span>
-                    </span>
-                    <span className="menu-arrow">›</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          {MENU_GROUPS.filter((g) => !g.needs || have).map((g) => (
+            <section key={g.title} className="menu-group">
+              <h3>{g.title}</h3>
+              <ul>
+                {g.items.map((m) => (
+                  <li key={m.id}>
+                    <button className="menu-item" onClick={() => openItem(m)}>
+                      <span className="menu-icon">{m.icon}</span>
+                      <span className="menu-text">
+                        <b>{m.title}</b>
+                        <span className="muted small">{m.desc}</span>
+                      </span>
+                      <span className="menu-arrow">›</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {!have && !progress && <p className="muted small menu-hint">Analyse your games to unlock the rest.</p>}
         </nav>
       ) : (
         <main className={`section-page ${['repertoire', 'rates', 'mistakes', 'bands', 'games', 'tree'].includes(view) ? 'hide-title' : ''}`}>
