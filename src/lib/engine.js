@@ -55,3 +55,38 @@ function runEval(fen, depth) {
     w.postMessage(`go depth ${depth}`)
   })
 }
+
+// Score every legal move in a position (for the side to move), worst first.
+// Uses MultiPV: Stockfish searches all moves side by side.
+// Returns [{ move: 'e2e4', score }], score in centipawns for the mover.
+export function rankMoves(fen, depth = 8, count = 256) {
+  const job = queue.then(() => runRank(fen, depth, count))
+  queue = job.catch(() => {})
+  return job
+}
+
+function runRank(fen, depth, count) {
+  return new Promise((resolve) => {
+    const w = getWorker()
+    const best = new Map() // first move -> score
+    const onMessage = (e) => {
+      const line = String(e.data)
+      if (line.startsWith('info') && line.includes(' multipv ') && line.includes(' pv ')) {
+        const cp = line.match(/score cp (-?\d+)/)
+        const mate = line.match(/score mate (-?\d+)/)
+        const move = line.split(' pv ')[1].trim().split(' ')[0]
+        let score = cp ? Number(cp[1]) : 0
+        if (mate) score = Number(mate[1]) > 0 ? 10000 - Number(mate[1]) : -10000 - Number(mate[1])
+        best.set(move, score)
+      } else if (line.startsWith('bestmove')) {
+        w.removeEventListener('message', onMessage)
+        w.postMessage('setoption name MultiPV value 1')
+        resolve([...best.entries()].map(([move, score]) => ({ move, score })).sort((a, b) => a.score - b.score))
+      }
+    }
+    w.addEventListener('message', onMessage)
+    w.postMessage(`setoption name MultiPV value ${count}`)
+    w.postMessage(`position fen ${fen}`)
+    w.postMessage(`go depth ${depth}`)
+  })
+}

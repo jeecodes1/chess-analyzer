@@ -32,6 +32,7 @@ import SuccessRates from './components/SuccessRates.jsx'
 import FrequentMistakes from './components/FrequentMistakes.jsx'
 import Account from './components/Account.jsx'
 import PlaySection from './components/PlaySection.jsx'
+import HomeBoard from './components/HomeBoard.jsx'
 import { applyPageTheme } from './lib/themes.js'
 import './App.css'
 
@@ -606,6 +607,7 @@ export default function App() {
       </header>
 
       {view === 'menu' || !current ? (
+        <div className="home-layout">
         <nav className="menu">
           {progress && progressBar}
           {MENU_GROUPS.map((g) => (
@@ -628,6 +630,8 @@ export default function App() {
             </section>
           ))}
         </nav>
+        <HomeBoard />
+        </div>
       ) : (
         <main className={`section-page ${['repertoire', 'rates', 'mistakes', 'bands', 'games', 'tree'].includes(view) ? 'hide-title' : ''}`}>
           <div className="section-head">

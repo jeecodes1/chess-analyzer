@@ -27,7 +27,7 @@ export const BOARD_THEMES = {
   // Dark boards. "pieces" picks a piece style in App.css, so the black
   // pieces stay visible on dark squares.
   charcoal: { name: 'Charcoal', light: '#36383b', dark: '#1d1e20', pieces: 'outline' },
-  neon: { name: 'Neon', light: '#141414', dark: '#000000', pieces: 'neon' },
+  neon: { name: 'Neon', light: '#10202a', dark: '#04070c', pieces: 'neon' },
   cyber: { name: 'Cyberpunk', light: '#2a1f4a', dark: '#120b26', pieces: 'cyber' },
 }
 

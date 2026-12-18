@@ -86,10 +86,11 @@ export default function Board({ fen, orientation = 'white', arrows = [], lastMov
   // Paint the squares in the chosen board colours.
   useEffect(() => {
     const colours = BOARD_THEMES[theme] ?? BOARD_THEMES.brown
-    const board = el.current?.querySelector('cg-board')
-    if (!board) return
-    board.style.backgroundColor = colours.light
-    board.style.backgroundImage = boardImage(colours)
+    // Set as CSS variables on our own <div>: chessground rebuilds its inner
+    // elements when it redraws, but this div (and its variables) stays.
+    if (!el.current) return
+    el.current.style.setProperty('--board-light', colours.light)
+    el.current.style.setProperty('--board-img', boardImage(colours))
   }, [theme])
 
   return (
