@@ -4,7 +4,17 @@ import InstallApp, { AndroidDownload } from './InstallApp.jsx'
 import MiniBoard from './MiniBoard.jsx'
 import BookLine from './BookLine.jsx'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { supabase, signInWithGitHub, signInWithEmail, signOut, displayName, avatarOf } from '../lib/supabase.js'
+import {
+  watchUser,
+  signInWithGoogle,
+  signInWithPassword,
+  createAccount,
+  sendPasswordReset,
+  signInProblem,
+  signOut,
+  displayName,
+  avatarOf,
+} from '../lib/firebase.js'
 
 // undefined = still checking, null = signed out, object = signed in
 const UserContext = createContext(undefined)
@@ -12,16 +22,12 @@ export const useUser = () => useContext(UserContext)
 
 export function UserProvider({ children }) {
   const [user, setUser] = useState(undefined)
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null))
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null))
-    return () => data.subscription.unsubscribe()
-  }, [])
+  useEffect(() => watchUser(setUser), [])
   return <UserContext.Provider value={user}>{children}</UserContext.Provider>
 }
 
-// A friend's game link (?play=...) has to survive signing up, which leaves
-// the page (GitHub) or opens a new tab (email link). So we remember it.
+// A friend's game link (?play=...) has to survive signing up, even if the
+// page is reloaded on the way. So we remember it.
 const PENDING = 'pendingPlay'
 export function rememberGameLink() {
   const id = new URLSearchParams(location.search).get('play')
@@ -29,8 +35,6 @@ export function rememberGameLink() {
 }
 export function restoreGameLink() {
   const url = new URL(location.href)
-  // Clean up what Supabase leaves in the address after signing in.
-  for (const k of ['code', 'error', 'error_code', 'error_description']) url.searchParams.delete(k)
   const raw = localStorage.getItem(PENDING)
   if (raw) {
     localStorage.removeItem(PENDING)
@@ -40,49 +44,105 @@ export function restoreGameLink() {
   history.replaceState(null, '', url.toString())
 }
 
+// Google's own "G", in the colours its sign-in button rules ask for.
+const GoogleMark = () => (
+  <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+)
+
 export function SignInPanel() {
+  const [creating, setCreating] = useState(false) // new account, or signing in?
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [msg, setMsg] = useState(null) // { kind: 'ok' | 'error', text }
   const [busy, setBusy] = useState(false)
-  const github = async () => {
-    setBusy(true)
-    rememberGameLink()
-    const { error } = await signInWithGitHub()
-    if (error) {
-      setMsg({ kind: 'error', text: error.message })
-      setBusy(false)
-    }
-  }
-  const sendLink = async (e) => {
-    e.preventDefault()
+
+  // Runs one sign-in step and shows what went wrong, if anything. When it
+  // works, UserProvider notices the new user and the site opens by itself.
+  const attempt = async (step, done) => {
     setBusy(true)
     setMsg(null)
     rememberGameLink()
-    const { error } = await signInWithEmail(email.trim())
-    setBusy(false)
-    setMsg(
-      error
-        ? { kind: 'error', text: error.message }
-        : { kind: 'ok', text: `Check ${email.trim()} for a sign-in link and open it on this device.` },
+    try {
+      await step()
+      if (done) setMsg({ kind: 'ok', text: done })
+    } catch (error) {
+      const text = signInProblem(error)
+      if (text) setMsg({ kind: 'error', text })
+    } finally {
+      setBusy(false)
+    }
+  }
+  const submit = (e) => {
+    e.preventDefault()
+    attempt(() => (creating ? createAccount : signInWithPassword)(email.trim(), password))
+  }
+  const forgot = () => {
+    if (!email.trim()) return setMsg({ kind: 'error', text: 'Type your email above first, then choose Forgot password.' })
+    attempt(
+      () => sendPasswordReset(email.trim()),
+      `If ${email.trim()} has an account, a link to set a new password is on its way. Check your spam folder too.`,
     )
   }
   return (
     <div className="signin-panel">
-      <button className="primary wide" onClick={github} disabled={busy}>
-        Continue with GitHub
+      {/* Not disabled while busy: closing Google's window can take a few
+          seconds to register, and the person may want to try again. */}
+      <button className="google-button wide" type="button" onClick={() => attempt(signInWithGoogle)}>
+        <GoogleMark /> Continue with Google
       </button>
       <div className="or">or</div>
-      <form onSubmit={sendLink}>
+      <form onSubmit={submit}>
         <label>
           Email
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
         </label>
-        <button className="secondary wide" type="submit" disabled={busy || !email}>
-          Email me a sign-in link
+        <label>
+          Password
+          <input
+            type="password"
+            required
+            minLength={creating ? 6 : undefined}
+            autoComplete={creating ? 'new-password' : 'current-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        <button className="secondary wide" type="submit" disabled={busy}>
+          {creating ? 'Create account' : 'Sign in'}
         </button>
       </form>
-      <p className="muted small">No password needed. The link signs you in, and creates your account the first time.</p>
-      {msg && <p className={msg.kind === 'error' ? 'error small' : 'good small'}>{msg.text}</p>}
+      <div className="signin-links">
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => {
+            setCreating(!creating)
+            setMsg(null)
+          }}
+        >
+          {creating ? 'I already have an account' : 'Create an account'}
+        </button>
+        {!creating && (
+          <button type="button" className="text-button" onClick={forgot} disabled={busy}>
+            Forgot password
+          </button>
+        )}
+      </div>
+      <p role="status" className={msg?.kind === 'error' ? 'error small' : 'good small'}>
+        {msg?.text}
+      </p>
     </div>
   )
 }
@@ -160,7 +220,7 @@ export default function Account() {
     )
   return (
     <div className="account">
-      {avatarOf(user) && <img src={avatarOf(user)} alt="" className="avatar" />}
+      {avatarOf(user) && <img src={avatarOf(user)} alt="" className="avatar" referrerPolicy="no-referrer" />}
       <span className="account-name">{displayName(user)}</span>
       <button className="chip" onClick={() => {
           localStorage.removeItem('guest')

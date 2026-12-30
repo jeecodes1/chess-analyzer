@@ -15,6 +15,7 @@
     "@lichess-org/chessground": "^10.1.1",
     "@supabase/supabase-js": "^2.120.1",
     "chess.js": "^1.4.0",
+    "firebase": "^13.5.1",
     "lucide-react": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

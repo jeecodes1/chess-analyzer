@@ -4,7 +4,7 @@ import { Chess } from 'chess.js'
 import Board from './Board.jsx'
 import { hostGame, joinGame } from '../lib/online.js'
 import { useUser } from './Account.jsx'
-import { displayName } from '../lib/supabase.js'
+import { displayName } from '../lib/firebase.js'
 import { ensureProfile, getRating, finishGame, stakes, topPlayers, START_RATING, K } from '../lib/onlineRatings.js'
 
 const NO_ARROWS = []
@@ -37,7 +37,7 @@ export default function OnlineGame({ boardTheme, joinId }) {
   myNameRef.current = myName
   const [friendName, setFriendName] = useState(null)
   const [friendUid, setFriendUid] = useState(null)
-  const myUid = user?.id ?? null
+  const myUid = user?.uid ?? null
   const myUidRef = useRef(myUid)
   myUidRef.current = myUid
   const [hostId, setHostId] = useState(joinId ?? null) // names the game, for ratings
