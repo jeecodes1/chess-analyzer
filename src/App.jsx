@@ -8,6 +8,7 @@
 //      ever checked once.
 import InstallApp, { AndroidDownload } from './components/InstallApp.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronRight, SlidersHorizontal } from 'lucide-react'
 import SettingsForm from './components/SettingsForm.jsx'
 import DeviationDetail from './components/DeviationDetail.jsx'
 import RepertoireTree from './components/RepertoireTree.jsx'
@@ -325,10 +326,28 @@ export default function App() {
     setSelectedKey(null)
   }
 
+  // On phones and tablets the filters fold into one line that says what is selected.
+  const [showFilters, setShowFilters] = useState(false)
+  const filterSummary = [
+    `${filtered.length} ${filtered.length === 1 ? 'game' : 'games'}`,
+    filters.speed && filters.speed !== 'all' && filters.speed,
+    filters.color !== 'all' && `as ${filters.color === 'white' ? 'White' : 'Black'}`,
+    filters.variation !== 'all' ? filters.variation : filters.family !== 'all' && filters.family,
+    filters.minRating && `from ${filters.minRating}`,
+    filters.maxRating && `up to ${filters.maxRating}`,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
   // ----- One page per thing you can do; the home page is just the menu. -----
   const filtersBar = games.length > 0 && !singleGame && (
     <>
-      <div className="card filters">
+      <button className="filters-toggle" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+        <SlidersHorizontal size={18} aria-hidden="true" />
+        <span>{filterSummary}</span>
+        <b>{showFilters ? 'Done' : 'Change'}</b>
+      </button>
+      <div className={`card filters ${showFilters ? 'open' : ''}`}>
         <label>
           Time control
           <select value={filters.speed ?? 'all'} onChange={set('speed')}>
@@ -792,13 +811,21 @@ export default function App() {
                 {loadForm}
               </>
             )}
+            <button className="bot-link" onClick={() => go('bot')}>
+              <span className="bot-avatar" aria-hidden="true">??</span>
+              <span>
+                <b>Play Blunder Master</b>
+                <span className="muted small">A bot that always plays the 3rd-worst move. Can you lose?</span>
+              </span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
           </div>
           <aside className="home-side">
             <HomeBoard boardTheme={settings.board} />
           </aside>
         </main>
       ) : (
-        <main className={view === 'all' ? '' : 'section-page'}>
+        <main className={`view-${view} ${view === 'all' ? '' : 'section-page'}`}>
           <h1 className="page-title">{view === 'more' ? 'Menu' : current.title}</h1>
           {view !== 'more' && current.desc && <p className="page-intro">{current.desc}</p>}
           {page}

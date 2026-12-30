@@ -21,7 +21,7 @@ export default function RatingBands({ games }) {
       <h2>By opponent rating</h2>
       <p className="muted small">How this selection goes against weaker and stronger opponents.</p>
       <div className="scroll">
-        <table className="data">
+        <table className="data stacks">
           <thead>
             <tr>
               <th>Opponent rating</th>
@@ -43,11 +43,11 @@ export default function RatingBands({ games }) {
                   <td>
                     <b>{r.label}</b>
                   </td>
-                  <td>{r.games.length}</td>
-                  <td className={score >= 55 ? 'good' : score <= 45 ? 'bad' : ''}>{score}%</td>
-                  <td>{leave == null ? '–' : leave.toFixed(1)}</td>
-                  <td>{cost == null ? '–' : formatEval(cost)}</td>
-                  <td>{r.judged.filter((g) => g.judged.loss >= 100).length}</td>
+                  <td data-label="Games">{r.games.length}</td>
+                  <td data-label="Your score" className={score >= 55 ? 'good' : score <= 45 ? 'bad' : ''}>{score}%</td>
+                  <td data-label="Leaves the book at move">{leave == null ? '–' : leave.toFixed(1)}</td>
+                  <td data-label="Cost of first own move">{cost == null ? '–' : formatEval(cost)}</td>
+                  <td data-label="Costly moves after the book">{r.judged.filter((g) => g.judged.loss >= 100).length}</td>
                 </tr>
               )
             })}

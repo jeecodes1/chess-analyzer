@@ -45,7 +45,7 @@ export default function TopRepertoires({ games, onPick, token }) {
         Your two most-played openings with each colour, out of {games.length} analysed games. Click one to focus on it.
       </p>
       <div className="scroll">
-        <table className="data top-rep">
+        <table className="data top-rep stacks">
           <thead>
             <tr>
               <th>As</th>
@@ -54,7 +54,7 @@ export default function TopRepertoires({ games, onPick, token }) {
               <th>Win / Draw / Loss</th>
               <th>Score</th>
               <th>Avg. opponent</th>
-              <th>Leave theory (avg. move)</th>
+              <th>Leave the book (avg. move)</th>
               <th>Avg. cost</th>
             </tr>
           </thead>
@@ -70,14 +70,14 @@ export default function TopRepertoires({ games, onPick, token }) {
                     mostly {r.mainVar} ({r.mainVarCount})
                   </div>
                 </td>
-                <td>{r.games}</td>
-                <td>
+                <td data-label="Games">{r.games}</td>
+                <td data-label="Win / Draw / Loss">
                   {r.wins} / {r.draws} / {r.losses}
                 </td>
-                <td className={r.score >= 55 ? 'good' : r.score <= 45 ? 'bad' : ''}>{r.score}%</td>
-                <td>{r.avgOpp ?? '–'}</td>
-                <td>{r.avgLeave ?? <span className="muted small">not checked</span>}</td>
-                <td>{r.avgCost == null ? '–' : formatEval(r.avgCost)}</td>
+                <td data-label="Score" className={r.score >= 55 ? 'good' : r.score <= 45 ? 'bad' : ''}>{r.score}%</td>
+                <td data-label="Average opponent">{r.avgOpp ?? '–'}</td>
+                <td data-label="Leaves the book at move">{r.avgLeave ?? <span className="muted small">not checked</span>}</td>
+                <td data-label="Average cost">{r.avgCost == null ? '–' : formatEval(r.avgCost)}</td>
               </tr>
             ))}
           </tbody>

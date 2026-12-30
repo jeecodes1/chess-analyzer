@@ -1,7 +1,7 @@
 // The right-hand panel: a playable board showing one deviation point, the
 // moves that led there (click any move to step through), live engine
 // evaluation, and what theory plays instead.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import Board from './Board.jsx'
 import EvalBar from './EvalBar.jsx'
@@ -64,6 +64,14 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
     analyse(fen, (update) => update.fen === fen && setLive(update))
   }, [fen])
   useEffect(() => () => stopAnalysis(), [])
+
+  // On phones the moves are one sideways-scrolling row: keep the current one in sight.
+  const strip = useRef(null)
+  useEffect(() => {
+    const row = strip.current
+    const chip = row?.querySelector('.active')
+    if (chip) row.scrollLeft = chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2
+  }, [ply, moves])
 
   // Left/right arrow keys step through the moves.
   useEffect(() => {
@@ -238,8 +246,7 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
             <EvalBar score={live?.lines?.[0]} orientation={orientation} />
           </div>
 
-          <AnalysisCounter games={allGames} />
-          <div className="line">
+          <div className="line move-strip" ref={strip}>
             <button className={ply === 0 ? 'chip active' : 'chip'} onClick={() => setPly(0)}>
               Start
             </button>
@@ -254,18 +261,20 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
               </button>
             ))}
             {!explored && <span className="chip next">you played {group.played.san}</span>}
+          </div>
+          <div className="line board-controls">
+            <button className="chip step" onClick={() => setPly(Math.max(0, ply - 1))} disabled={ply === 0} aria-label="Back one move">
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+            <button className="chip step" onClick={() => setPly(Math.min(moves.length, ply + 1))} disabled={ply === moves.length} aria-label="Forward one move">
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
             <button
               className={`chip flip ${flipped ? 'active' : ''}`}
               onClick={() => setFlipped((f) => !f)}
               title="Turn the board around and explain the position from the other side"
             >
-              <FlipVertical2 size={14} aria-hidden="true" /> Flip ({flipped ? `${theirColor === 'white' ? 'White' : 'Black'}'s view` : 'your view'})
-            </button>
-            <button className="chip" onClick={() => setPly(Math.max(0, ply - 1))} aria-label="Back">
-              <ChevronLeft size={16} aria-hidden="true" />
-            </button>
-            <button className="chip" onClick={() => setPly(Math.min(moves.length, ply + 1))} aria-label="Forward">
-              <ChevronRight size={16} aria-hidden="true" />
+              <FlipVertical2 size={14} aria-hidden="true" /> Flip <span className="flip-side">({flipped ? `${theirColor === 'white' ? 'White' : 'Black'}'s view` : 'your view'})</span>
             </button>
             {explored && (
               <button
@@ -275,11 +284,11 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                   setPly(group.line.length)
                 }}
               >
-                Back to the game
+                Back to game
               </button>
             )}
           </div>
-
+          <AnalysisCounter games={allGames} />
         </div>
         <div className="detail-info">
           <div className="engine">
