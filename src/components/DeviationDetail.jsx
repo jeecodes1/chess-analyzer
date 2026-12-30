@@ -1,7 +1,7 @@
 // The right-hand panel: a playable board showing one deviation point, the
 // moves that led there (click any move to step through), live engine
 // evaluation, and what theory plays instead.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import Board from './Board.jsx'
 import EvalBar from './EvalBar.jsx'
@@ -14,6 +14,7 @@ import { explainDeviation } from '../lib/explain.js'
 import { severity } from '../lib/analyze.js'
 import { formatEval } from './format.js'
 import OpeningIdea from './OpeningIdea.jsx'
+import { ChevronLeft, ChevronRight, FlipVertical2 } from 'lucide-react'
 import AnalysisCounter from './AnalysisCounter.jsx'
 
 export default function DeviationDetail({ group, token, boardTheme, depth = 14, allGames = [] }) {
@@ -63,6 +64,14 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
     analyse(fen, (update) => update.fen === fen && setLive(update))
   }, [fen])
   useEffect(() => () => stopAnalysis(), [])
+
+  // On phones the moves are one sideways-scrolling row: keep the current one in sight.
+  const strip = useRef(null)
+  useEffect(() => {
+    const row = strip.current
+    const chip = row?.querySelector('.active')
+    if (chip) row.scrollLeft = chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2
+  }, [ply, moves])
 
   // Left/right arrow keys step through the moves.
   useEffect(() => {
@@ -220,7 +229,7 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
         {group.color === 'white' ? '.' : '...'} {group.played.san}{' '}
         <span className={`badge ${severity(group.avgLoss)}`}>{severity(group.avgLoss)}</span>
       </h2>
-      <p className="muted">{group.opening}</p>
+      <p className="opening-name">{group.opening}</p>
 
       <div className="detail-cols">
         <div className="detail-board">
@@ -237,8 +246,7 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
             <EvalBar score={live?.lines?.[0]} orientation={orientation} />
           </div>
 
-          <AnalysisCounter games={allGames} />
-          <div className="line">
+          <div className="line move-strip" ref={strip}>
             <button className={ply === 0 ? 'chip active' : 'chip'} onClick={() => setPly(0)}>
               Start
             </button>
@@ -252,19 +260,21 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                 {san}
               </button>
             ))}
-            {!explored && <span className="chip next">→ you played {group.played.san}</span>}
+            {!explored && <span className="chip next">you played {group.played.san}</span>}
+          </div>
+          <div className="line board-controls">
+            <button className="chip step" onClick={() => setPly(Math.max(0, ply - 1))} disabled={ply === 0} aria-label="Back one move">
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+            <button className="chip step" onClick={() => setPly(Math.min(moves.length, ply + 1))} disabled={ply === moves.length} aria-label="Forward one move">
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
             <button
               className={`chip flip ${flipped ? 'active' : ''}`}
               onClick={() => setFlipped((f) => !f)}
               title="Turn the board around and explain the position from the other side"
             >
-              ⇅ Flip ({flipped ? `${theirColor === 'white' ? 'White' : 'Black'}'s view` : 'your view'})
-            </button>
-            <button className="chip" onClick={() => setPly(Math.max(0, ply - 1))} aria-label="Back">
-              ◀
-            </button>
-            <button className="chip" onClick={() => setPly(Math.min(moves.length, ply + 1))} aria-label="Forward">
-              ▶
+              <FlipVertical2 size={14} aria-hidden="true" /> Flip <span className="flip-side">({flipped ? `${theirColor === 'white' ? 'White' : 'Black'}'s view` : 'your view'})</span>
             </button>
             {explored && (
               <button
@@ -274,11 +284,11 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                   setPly(group.line.length)
                 }}
               >
-                ↺ Back to the game
+                Back to game
               </button>
             )}
           </div>
-
+          <AnalysisCounter games={allGames} />
         </div>
         <div className="detail-info">
           <div className="engine">
@@ -318,8 +328,8 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                 <>This is also Stockfish's top choice. Well played.</>
               ) : (
                 <>
-                  Stockfish prefers <b>{group.best.san}</b>
-                  {group.avgLoss >= 5 && <> — your move costs about {formatEval(group.avgLoss)} pawns</>}
+                  Stockfish prefers <span className="lit-move">{group.best.san}</span>
+                  {group.avgLoss >= 5 && <>. Your move costs about {formatEval(group.avgLoss)} pawns</>}
                 </>
               )}
             </li>

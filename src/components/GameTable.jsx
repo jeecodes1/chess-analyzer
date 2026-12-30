@@ -57,10 +57,10 @@ export default function GameTable({ games, onPick }) {
               const d = g.deviation
               return (
                 <tr key={g.id} onClick={() => j && onPick(g)} className={j ? 'clickable' : ''}>
-                  <td>
+                  <td className="g-rating">
                     <b>{g.opponentRating ?? '–'}</b>
                   </td>
-                  <td>
+                  <td className="g-opponent">
                     {g.url?.startsWith('http') ? (
                       <a href={g.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
                         {g.playerColor === 'white' ? g.black : g.white}
@@ -72,17 +72,17 @@ export default function GameTable({ games, onPick }) {
                     )}{' '}
                     <span className="muted small">({g.playerColor === 'white' ? 'you White' : 'you Black'})</span>
                   </td>
-                  <td>
+                  <td className="g-result">
                     <span className={`result ${g.result}`}>{g.result}</span>
                   </td>
-                  <td className="small">{speedOf(g)}</td>
-                  <td>{g.opening.name.split(':')[1]?.trim() || g.opening.name}</td>
-                  <td>
+                  <td className="g-speed small">{speedOf(g)}</td>
+                  <td className="g-opening">{g.opening.name.split(':')[1]?.trim() || g.opening.name}</td>
+                  <td className="g-left">
                     {d ? `move ${Math.floor(d.ply / 2) + 1}` : '–'}
                     {d && <span className="muted small"> ({d.leftBy === 'nobody' ? 'theory ended' : d.leftBy})</span>}
                   </td>
-                  <td>{j ? `${j.moveNumber}${g.playerColor === 'white' ? '.' : '...'} ${j.played.san}` : '–'}</td>
-                  <td>
+                  <td className="g-move">{j ? `${j.moveNumber}${g.playerColor === 'white' ? '.' : '...'} ${j.played.san}` : '–'}</td>
+                  <td className="g-cost">
                     {j ? (
                       <>
                         {formatEval(j.loss)} <span className={`badge ${severity(j.loss)}`}>{severity(j.loss)}</span>
@@ -91,7 +91,7 @@ export default function GameTable({ games, onPick }) {
                       <span className="muted small">{g.judgedWith ? 'stayed in theory' : 'not checked yet'}</span>
                     )}
                   </td>
-                  <td className="muted small">{g.date ? new Date(g.date).toLocaleDateString() : ''}</td>
+                  <td className="g-date muted small">{g.date ? new Date(g.date).toLocaleDateString() : ''}</td>
                 </tr>
               )
             })}

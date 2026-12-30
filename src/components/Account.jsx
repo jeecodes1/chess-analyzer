@@ -1,6 +1,8 @@
 // Accounts: who is signed in, the sign-in panel, the home (landing) page and
 // the name + Sign out button in the header.
 import InstallApp, { AndroidDownload } from './InstallApp.jsx'
+import MiniBoard from './MiniBoard.jsx'
+import BookLine from './BookLine.jsx'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase, signInWithGitHub, signInWithEmail, signOut, displayName, avatarOf } from '../lib/supabase.js'
 
@@ -85,38 +87,55 @@ export function SignInPanel() {
   )
 }
 
+// A real example for the sign-in page: Black meets 4. Ng5 with 4…h6, a move
+// that isn't in the book. White takes on f7; 4…d5 was the answer.
+const EXAMPLE = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5']
+
 // The home page for visitors who aren't signed in.
 export function Landing({ onGuest }) {
   const invited = new URLSearchParams(location.search).get('play')
   return (
     <div className="landing">
-      <div className="landing-hero">
-        <h1><img src="./favicon.svg" alt="" className="logo" /> Blunder Away</h1>
-        <p className="landing-sub">
-          {invited
-            ? 'A friend invited you to a game of chess. Sign in or create a free account to join.'
-            : 'See the moment your games leave the well-known opening moves, what it costs you, and practise the better move.'}
-        </p>
-        <ul className="landing-points">
-          <li>📉 Your most frequent opening mistakes, explained in plain English</li>
-          <li>♟ A live Stockfish board to try better moves</li>
-        </ul>
-        <div className="landing-install">
-          <InstallApp /> <AndroidDownload always />
+      <main className="landing-story">
+        <div className="landing-brand">
+          <img src="./favicon.svg" alt="" /> Blunder Away
         </div>
-      </div>
-      <div className="card landing-card">
-        <h2>{invited ? 'Sign in to play' : 'Sign in or sign up'}</h2>
-        <SignInPanel />
-        {!invited && onGuest && (
-          <div className="guest-try">
-            <span className="muted small">Just looking?</span>
-            <button className="secondary" onClick={onGuest}>
-              Try it first, no account →
-            </button>
+        <div className="landing-lead">
+          <h1>{invited ? 'A friend wants to play you.' : 'Find the move where your opening goes wrong.'}</h1>
+          <p>
+            {invited
+              ? 'Sign in or create a free account to join the game.'
+              : 'Load your Lichess or Chess.com games. Stockfish checks the first move you made without the book, and you practise the better one.'}
+          </p>
+        </div>
+        <figure className="landing-example">
+          <MiniBoard moves={EXAMPLE} orientation="black" theme="lamp" wrong="h6" lit="d5" />
+          <figcaption>
+            <BookLine line={EXAMPLE} played="h6" loss={300} />
+            <p>
+              The book ends here, and 4…h6 lets the knight take on f7. The better move is{' '}
+              <span className="lit-move">d5</span>, blocking the bishop.
+            </p>
+          </figcaption>
+        </figure>
+      </main>
+      <aside className="landing-signin">
+        <div className="landing-signin-inner">
+          <h2>{invited ? 'Sign in to play' : 'Sign in or create an account'}</h2>
+          <SignInPanel />
+          {!invited && onGuest && (
+            <div className="guest-try">
+              <p>Want to look around first?</p>
+              <button className="secondary wide" onClick={onGuest}>
+                Try it without an account
+              </button>
+            </div>
+          )}
+          <div className="landing-install">
+            <InstallApp /> <AndroidDownload always />
           </div>
-        )}
-      </div>
+        </div>
+      </aside>
     </div>
   )
 }

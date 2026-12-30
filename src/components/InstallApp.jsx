@@ -31,7 +31,7 @@ export function AndroidDownload({ always = false }) {
   if (isInstalled() || (!always && !isAndroid())) return null
   return (
     <a className="chip install-app" href="./blunder-away.apk" download="BlunderAway.apk">
-      🤖 Download Android app
+      Download Android app
     </a>
   )
 }
@@ -58,7 +58,7 @@ export default function InstallApp() {
           redraw((n) => n + 1)
         }}
       >
-        📲 Install app
+        Install app
       </button>
     )
   }
@@ -67,7 +67,7 @@ export default function InstallApp() {
     return (
       <span className="install-app-wrap">
         <button className="chip install-app" onClick={() => setShowHelp((v) => !v)}>
-          📲 Install app
+          Install app
         </button>
         {showHelp && (
           <span className="install-help card">

@@ -50,7 +50,7 @@ export default function FrequentMistakes({ groups, onPick, boardTheme }) {
                 title={f.family === opened ? 'Show fewer' : `Show your top ${OPENED} mistakes in this opening`}
               >
                 {f.family} <span className="muted small">{f.total} mistake{f.total === 1 ? '' : 's'}</span>{' '}
-                <span className="freq-toggle">{f.family === opened ? '▾ less' : `▸ top ${OPENED}`}</span>
+                <span className="freq-toggle">{f.family === opened ? 'Show fewer' : `Show top ${OPENED}`}</span>
               </button>
             </h3>
             <ul>
@@ -71,11 +71,11 @@ export default function FrequentMistakes({ groups, onPick, boardTheme }) {
                       <span className="freq-count">{g.count}×</span>
                       <br />
                       <span className="small">
-                        Better: <b className="good">{g.best?.san ?? '?'}</b> · costs −{formatEval(g.avgLoss)}{' '}
+                        Better <span className="lit-move">{g.best?.san ?? '?'}</span> Costs {formatEval(g.avgLoss)} pawns{' '}
                         <span className={`badge ${severity(g.avgLoss)}`}>{severity(g.avgLoss)}</span>
                       </span>
                       <br />
-                      <span className="muted small">{g.opening}</span>
+                      <span className="muted small opening-name">{g.opening}</span>
                     </span>
                   </button>
                 </li>
