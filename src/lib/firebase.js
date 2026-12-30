@@ -16,10 +16,10 @@ import {
 } from 'firebase/auth'
 
 const firebaseConfig = {
-  apiKey: 'PASTE_API_KEY',
-  authDomain: 'PASTE_PROJECT_ID.firebaseapp.com',
-  projectId: 'PASTE_PROJECT_ID',
-  appId: 'PASTE_APP_ID',
+  apiKey: 'AIzaSyDkTr5FqxXo0Jdj9InKIC8iMOkHW3pM-Rs',
+  authDomain: 'chess-analyzer-8e360.firebaseapp.com',
+  projectId: 'chess-analyzer-8e360',
+  appId: '1:865863835887:web:6f2ed3367931e5f7af3b1a',
 }
 
 const auth = getAuth(initializeApp(firebaseConfig))
