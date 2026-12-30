@@ -1,4 +1,4 @@
-// The neon board on the home page: play "Blunder Master", a bot rated −∞.
+// The board on the home page: play "Blunder Master", a bot rated −∞.
 // After every move you make, Stockfish scores all of the bot's legal moves
 // and the bot plays the 3rd-worst one. (With fewer than 3 legal moves it
 // plays the worst it has.)
@@ -10,7 +10,7 @@ import { rankMoves } from '../lib/engine.js'
 const NO_ARROWS = []
 const BOT_DEPTH = 8
 
-export default function HomeBoard() {
+export default function HomeBoard({ boardTheme = 'lamp' }) {
   const [moves, setMoves] = useState([])
   const [youPlay, setYouPlay] = useState('white')
   const [thinking, setThinking] = useState(false)
@@ -71,29 +71,29 @@ export default function HomeBoard() {
   }
 
   let status
-  if (chess.isCheckmate()) status = turn === youPlay ? 'Checkmate… you lost to Blunder Master?!' : 'Checkmate! You beat Blunder Master. 🎉'
+  if (chess.isCheckmate()) status = turn === youPlay ? 'Checkmate… you lost to Blunder Master?!' : 'Checkmate! You beat Blunder Master.'
   else if (over) status = "It's a draw. Somehow."
   else if (thinking) status = 'Blunder Master is looking for a bad move…'
-  else status = `Your move${chess.inCheck() ? ' · check!' : ''}`
+  else status = `Your move${chess.inCheck() ? ', and you are in check' : ''}`
 
   return (
     <div className="home-board">
       <div className="bot-card">
-        <span className="bot-avatar">🤪</span>
+        <span className="bot-avatar" aria-hidden="true">??</span>
         <span>
           <b>Blunder Master</b> <span className="bot-rating">rating −∞</span>
           <br />
           <span className="muted small">Always plays the 3rd-worst move. Can you lose?</span>
         </span>
       </div>
-      <div className="neon-frame">
+      <div className="home-frame">
         <Board
           key={myTurn ? 'you' : 'bot'}
           fen={chess.fen()}
           orientation={youPlay}
           arrows={NO_ARROWS}
           lastMove={lastMove}
-          theme="neon"
+          theme={boardTheme}
           onMove={myTurn ? onMove : undefined}
         />
       </div>
@@ -101,13 +101,13 @@ export default function HomeBoard() {
         <span className="home-status">{status}</span>
         <span className="home-buttons">
           <button className="chip" onClick={undo} disabled={!moves.length}>
-            ↶ Undo
+            Undo
           </button>
           <button className="chip" onClick={() => reset(youPlay === 'white' ? 'black' : 'white')}>
-            ⇅ Play as {youPlay === 'white' ? 'Black' : 'White'}
+            Play as {youPlay === 'white' ? 'Black' : 'White'}
           </button>
           <button className="chip" onClick={() => reset()} disabled={!moves.length}>
-            ↺ New game
+            New game
           </button>
         </span>
       </div>

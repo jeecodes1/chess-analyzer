@@ -1,5 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/schibsted-grotesk'
+import '@fontsource-variable/literata'
 import './index.css'
 import Gate from './Gate.jsx'
 import { UserProvider } from './components/Account.jsx'
@@ -8,7 +10,7 @@ import { load } from './lib/storage.js'
 
 // Apply the saved theme before the first paint, so the page doesn't flash.
 const saved = load('settings', {})
-applyPageTheme(saved.themeVersion === 2 ? saved.theme : 'recap')
+applyPageTheme(saved.themeVersion === 3 ? saved.theme : 'study')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

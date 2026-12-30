@@ -1,31 +1,61 @@
+/* The default look, "Blunder Away". The colours come from the logo: plum for
+   the page's structure, lamp yellow for one thing only, the better move. */
 :root {
-  --bg: #f4f1ea;
+  --bg: #f3f2f7;
   --card: #ffffff;
-  --ink: #1f2328;
-  --muted: #6b6f76;
-  --line: #e3ded3;
-  --accent: #4a7c59;
+  --ink: #231834;
+  --muted: #655c78;
+  --line: #dfdbe9;
+  --accent: #3d2a5e;
   --accent-ink: #ffffff;
-  --red: #c0392b;
-  --orange: #d68910;
-  --yellow: #b7950b;
-  --green: #2e8b57;
-  --blue: #2f6db5;
+  --red: #bd2f4b;
+  --orange: #a85a12;
+  --yellow: #80680d;
+  --green: #1f7657;
+  --blue: #3a5bbf;
   --field: #ffffff;
-  --hover: #faf8f3;
-  --active-bg: #f2f7f3;
+  --field-line: #a9a0bd;
+  --hover: #f3f0f9;
+  --active-bg: #ebe5f6;
+
+  --lamp: #ffc93c;
+  --lamp-ink: #231834;
+  /* The sidebar and the "costliest habit" panel */
+  --deep: #2b1d42;
+  --deep-ink: #f5f2fb;
+  --deep-muted: #bcb0d3;
+  --deep-line: #47366a;
+  --deep-red: #ff8fa3;
+  --radius: 10px;
+  --book: 'Literata Variable', Georgia, serif;
+
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--ink);
   background: var(--bg);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
+h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 20px; margin: 0 0 6px; }
 a { color: var(--blue); }
 button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+:root[data-theme='study-dark'] {
+  --bg: #17111f; --card: #211930; --ink: #f1edf8; --muted: #aba0c0; --line: #382c4d;
+  --accent: #cdbcf0; --accent-ink: #231834; --red: #ff8196; --orange: #f0a35c; --yellow: #dcc25a; --green: #63cda3; --blue: #96b0ff;
+  --field: #1a1326; --field-line: #655680; --hover: #2a2040; --active-bg: #362853; --badge-ink: #17111f;
+  --deep: #2b1d42; color-scheme: dark;
+}
 
 /* ---------- Themes: each one only changes the colour variables ---------- */
+/* In the older themes the sidebar and the habit panel use the theme's own colours. */
+:root[data-theme]:not([data-theme^='study']) {
+  --deep: var(--card); --deep-ink: var(--ink); --deep-muted: var(--muted); --deep-line: var(--line); --deep-red: var(--red);
+  --field-line: var(--line);
+}
 :root[data-theme='dark'] {
   --bg: #161512; --card: #262421; --ink: #e8e6e3; --muted: #9a9894; --line: #3a3835;
   --accent: #629924; --accent-ink: #fff; --blue: #6ea8ff; --red: #e0574a; --green: #6cc070;

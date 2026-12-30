@@ -73,7 +73,7 @@ export default function Drill({ groups, boardTheme, depth = 14 }) {
     }
     if (move.lan === q.best.uci) {
       markFixed()
-      return setResult({ kind: 'good', text: `✓ ${move.san} is Stockfish's best move here. Fixed!`, arrow: move.lan })
+      return setResult({ kind: 'good', text: `${move.san} is Stockfish's best move here. Fixed!`, arrow: move.lan })
     }
     if (move.lan === q.played.uci)
       return setResult({
@@ -90,7 +90,7 @@ export default function Drill({ groups, boardTheme, depth = 14 }) {
       markFixed()
       setResult({
         kind: 'good',
-        text: `✓ ${move.san} works too: only ${formatEval(loss)} pawns worse than the best move (${q.best.san}). Fixed!`,
+        text: `${move.san} works too: only ${formatEval(loss)} pawns worse than the best move (${q.best.san}). Fixed!`,
         arrow: move.lan,
       })
     } else {
@@ -112,7 +112,7 @@ export default function Drill({ groups, boardTheme, depth = 14 }) {
           Question {(index % list.length) + 1} of {list.length}
         </span>
         <span className="drill-score">
-          ✓ {done} of {list.length} fixed
+          {done} of {list.length} fixed
         </span>
       </div>
       <div className="bar">
@@ -130,7 +130,7 @@ export default function Drill({ groups, boardTheme, depth = 14 }) {
           />
         </div>
         <div className="drill-side">
-          <p className="drill-opening">{q.opening}</p>
+          <p className="drill-opening opening-name">{q.opening}</p>
           <p>
             You are <b>{q.color === 'white' ? 'White' : 'Black'}</b>, move {q.moveNumber}. In{' '}
             <b>
@@ -144,7 +144,7 @@ export default function Drill({ groups, boardTheme, depth = 14 }) {
           {result && result.kind !== 'answer' && <p className={`drill-result ${result.kind}`}>{result.text}</p>}
           {result?.kind === 'answer' && (
             <p className="drill-result answer">
-              The best move is <b>{q.best.san}</b> (green arrow). Try it next time this comes up.
+              The best move is <span className="lit-move">{q.best.san}</span> (green arrow). Try it next time this comes up.
             </p>
           )}
           <div className="drill-buttons">
@@ -159,7 +159,7 @@ export default function Drill({ groups, boardTheme, depth = 14 }) {
               </button>
             )}
             <button className="primary" onClick={next} disabled={checking}>
-              {result?.kind === 'good' ? 'Next question →' : 'Skip →'}
+              {result?.kind === 'good' ? 'Next question' : 'Skip'}
             </button>
           </div>
           {done > 0 && (

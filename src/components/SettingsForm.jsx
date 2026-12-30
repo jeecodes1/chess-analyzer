@@ -1,5 +1,6 @@
 // The form at the top: where your games come from and how deep to analyse.
 import { useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 
 export default function SettingsForm({ settings, onChange, onRun, onRunLast, running }) {
   const [showAdvanced, setShowAdvanced] = useState(false)
@@ -60,8 +61,8 @@ export default function SettingsForm({ settings, onChange, onRun, onRunLast, run
         />
       )}
 
-      <button type="button" className="link" onClick={() => setShowAdvanced(!showAdvanced)}>
-        {showAdvanced ? '▾' : '▸'} Advanced settings
+      <button type="button" className="link" onClick={() => setShowAdvanced(!showAdvanced)} aria-expanded={showAdvanced}>
+        {showAdvanced ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />} Advanced settings
       </button>
       {showAdvanced && (
         <div className="row advanced">

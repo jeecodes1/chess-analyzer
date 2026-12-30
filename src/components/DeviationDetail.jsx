@@ -14,6 +14,7 @@ import { explainDeviation } from '../lib/explain.js'
 import { severity } from '../lib/analyze.js'
 import { formatEval } from './format.js'
 import OpeningIdea from './OpeningIdea.jsx'
+import { ChevronLeft, ChevronRight, FlipVertical2 } from 'lucide-react'
 import AnalysisCounter from './AnalysisCounter.jsx'
 
 export default function DeviationDetail({ group, token, boardTheme, depth = 14, allGames = [] }) {
@@ -220,7 +221,7 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
         {group.color === 'white' ? '.' : '...'} {group.played.san}{' '}
         <span className={`badge ${severity(group.avgLoss)}`}>{severity(group.avgLoss)}</span>
       </h2>
-      <p className="muted">{group.opening}</p>
+      <p className="opening-name">{group.opening}</p>
 
       <div className="detail-cols">
         <div className="detail-board">
@@ -252,19 +253,19 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                 {san}
               </button>
             ))}
-            {!explored && <span className="chip next">→ you played {group.played.san}</span>}
+            {!explored && <span className="chip next">you played {group.played.san}</span>}
             <button
               className={`chip flip ${flipped ? 'active' : ''}`}
               onClick={() => setFlipped((f) => !f)}
               title="Turn the board around and explain the position from the other side"
             >
-              ⇅ Flip ({flipped ? `${theirColor === 'white' ? 'White' : 'Black'}'s view` : 'your view'})
+              <FlipVertical2 size={14} aria-hidden="true" /> Flip ({flipped ? `${theirColor === 'white' ? 'White' : 'Black'}'s view` : 'your view'})
             </button>
             <button className="chip" onClick={() => setPly(Math.max(0, ply - 1))} aria-label="Back">
-              ◀
+              <ChevronLeft size={16} aria-hidden="true" />
             </button>
             <button className="chip" onClick={() => setPly(Math.min(moves.length, ply + 1))} aria-label="Forward">
-              ▶
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
             {explored && (
               <button
@@ -274,7 +275,7 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                   setPly(group.line.length)
                 }}
               >
-                ↺ Back to the game
+                Back to the game
               </button>
             )}
           </div>
@@ -318,8 +319,8 @@ export default function DeviationDetail({ group, token, boardTheme, depth = 14, 
                 <>This is also Stockfish's top choice. Well played.</>
               ) : (
                 <>
-                  Stockfish prefers <b>{group.best.san}</b>
-                  {group.avgLoss >= 5 && <> — your move costs about {formatEval(group.avgLoss)} pawns</>}
+                  Stockfish prefers <span className="lit-move">{group.best.san}</span>
+                  {group.avgLoss >= 5 && <>. Your move costs about {formatEval(group.avgLoss)} pawns</>}
                 </>
               )}
             </li>

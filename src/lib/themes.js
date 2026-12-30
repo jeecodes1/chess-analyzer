@@ -2,6 +2,8 @@
 // live in index.css under [data-theme="..."]. A board theme is the two square
 // colours of the chess board.
 export const PAGE_THEMES = {
+  study: 'Blunder Away',
+  'study-dark': 'Blunder Away, dark',
   recap: 'Year in review',
   light: 'Light',
   dark: 'Dark',
@@ -14,9 +16,10 @@ export const PAGE_THEMES = {
 }
 
 // Picking one of these page themes also switches the board to its partner.
-export const MATCHING_BOARD = { charcoal: 'charcoal', neon: 'neon', cyberpunk: 'cyber' }
+export const MATCHING_BOARD = { study: 'lamp', 'study-dark': 'lamp', charcoal: 'charcoal', neon: 'neon', cyberpunk: 'cyber' }
 
 export const BOARD_THEMES = {
+  lamp: { name: 'Plum', light: '#ece8f3', dark: '#9384b3' },
   brown: { name: 'Brown', light: '#f0d9b5', dark: '#b58863' },
   blue: { name: 'Blue', light: '#dee3e6', dark: '#8ca2ad' },
   green: { name: 'Green', light: '#ffffdd', dark: '#86a666' },
@@ -41,5 +44,5 @@ export function boardImage({ light, dark }) {
 }
 
 export function applyPageTheme(theme) {
-  document.documentElement.dataset.theme = theme in PAGE_THEMES ? theme : 'recap'
+  document.documentElement.dataset.theme = theme in PAGE_THEMES ? theme : 'study'
 }
