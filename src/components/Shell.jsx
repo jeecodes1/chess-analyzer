@@ -2,7 +2,7 @@
 // bottom on phones, and the full menu page the "Menu" tab opens.
 import {
   BookOpen, ChartNoAxesColumn, ChevronRight, Download, Gauge, Grid2x2, History, House, ListTree, Menu, Play,
-  Repeat2, Rows3, Settings2, Swords, Table2, Target, TrendingUp, Users,
+  Repeat2, Rows3, Settings2, ShieldUser, Swords, Table2, Target, TrendingUp, Users,
 } from 'lucide-react'
 import Account from './Account.jsx'
 
@@ -10,7 +10,7 @@ const ICONS = {
   menu: House, analyse: Download, last: History, games: Table2,
   drill: Target, mistakes: Repeat2, board: Grid2x2,
   repertoire: BookOpen, rates: TrendingUp, tree: ListTree, bands: ChartNoAxesColumn, summary: Gauge, recap: Play,
-  bot: Swords, all: Rows3, settings: Settings2, play: Users, more: Menu,
+  bot: Swords, all: Rows3, settings: Settings2, play: Users, admin: ShieldUser, more: Menu,
 }
 function Icon({ id, size = 18 }) {
   const I = ICONS[id]

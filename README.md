@@ -28,6 +28,18 @@ browser) to tell you how much that move cost.
 | `src/components/` | Board, settings form, deviation detail, repertoire tree |
 | `.github/workflows/deploy.yml` | Publishes the site to GitHub Pages on every push |
 
+## Admin panel
+
+People listed in the `admins` collection of the Firebase database see an
+**Admin** page in the menu. Who may read or change what is decided by
+`firestore.rules`, which Firebase enforces.
+
+- Add an admin: Firebase console > Firestore > `admins` > Add document, with the
+  person's User UID (Authentication > Users) as the document ID.
+- Publish changed rules: `npx firebase-tools deploy --only firestore:rules --project chess-analyzer-8e360`
+- Test the rules (needs Java 25):
+  `npx firebase-tools emulators:exec --project demo-blunder-away --only firestore "node --test tests/rules.test.mjs"`
+
 ## Credits
 
 - Opening names: [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0)

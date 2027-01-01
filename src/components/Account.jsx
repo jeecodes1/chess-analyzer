@@ -20,10 +20,45 @@ import {
 const UserContext = createContext(undefined)
 export const useUser = () => useContext(UserContext)
 
+// What the database says about the signed-in person: { admin, blocked }.
+// Empty until it has answered, so the site never waits for it.
+const NO_ACCESS = {}
+const AccessContext = createContext(NO_ACCESS)
+export const useAccess = () => useContext(AccessContext)
+
 export function UserProvider({ children }) {
   const [user, setUser] = useState(undefined)
+  const [access, setAccess] = useState({ uid: null, is: NO_ACCESS })
   useEffect(() => watchUser(setUser), [])
-  return <UserContext.Provider value={user}>{children}</UserContext.Provider>
+  useEffect(() => {
+    if (!user) return
+    let gone = false
+    import('../lib/records.js')
+      .then((records) => records.recordVisit(user))
+      .then((is) => !gone && setAccess({ uid: user.uid, is }))
+      .catch(() => {}) // No internet or no database: everything else still works.
+    return () => {
+      gone = true
+    }
+  }, [user])
+  return (
+    <UserContext.Provider value={user}>
+      <AccessContext.Provider value={user && access.uid === user.uid ? access.is : NO_ACCESS}>{children}</AccessContext.Provider>
+    </UserContext.Provider>
+  )
+}
+
+// Shown instead of the site to someone an admin has blocked.
+export function Blocked() {
+  return (
+    <main className="blocked-page">
+      <h1>This account is blocked</h1>
+      <p>The person who runs Blunder Away has blocked it. Contact them if you think that is a mistake.</p>
+      <button className="secondary" onClick={() => signOut()}>
+        Sign out
+      </button>
+    </main>
+  )
 }
 
 // A friend's game link (?play=...) has to survive signing up, even if the
