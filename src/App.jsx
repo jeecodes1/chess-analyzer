@@ -31,7 +31,7 @@ import OpeningIdea from './components/OpeningIdea.jsx'
 import TopRepertoires from './components/TopRepertoires.jsx'
 import SuccessRates from './components/SuccessRates.jsx'
 import FrequentMistakes from './components/FrequentMistakes.jsx'
-import Account from './components/Account.jsx'
+import Account, { useAccess } from './components/Account.jsx'
 import HomeBoard from './components/HomeBoard.jsx'
 import Drill from './components/Drill.jsx'
 import { applyPageTheme } from './lib/themes.js'
@@ -47,6 +47,8 @@ import './shell.css'
 // has: move them to Firebase before turning this back on.
 const PlaySection = lazy(() => import('./components/PlaySection.jsx'))
 const SHOW_PLAY = false
+// Only downloaded by admins. What they may see is decided by firestore.rules.
+const Admin = lazy(() => import('./components/Admin.jsx'))
 
 const DEFAULT_SETTINGS = { themeVersion: 3, theme: 'study', board: 'lamp', site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
 // Up to this many unchecked games, Stockfish starts by itself. Above it, you press a button.
@@ -60,6 +62,7 @@ export default function App() {
     if (stored.themeVersion !== 3) Object.assign(saved, { theme: 'study', board: 'lamp', themeVersion: 3 })
     return saved
   })
+  const { admin } = useAccess()
   const [showRecap, setShowRecap] = useState(false)
   const [games, setGamesState] = useState(() => load('games', []))
   const [progress, setProgress] = useState(null)
@@ -459,6 +462,7 @@ export default function App() {
       { id: 'all', title: 'Everything on one page', desc: 'Every feature on one long page.' },
       { id: 'settings', title: 'Settings', desc: 'Themes, board colours and the app.' },
       ...(SHOW_PLAY ? [{ id: 'play', title: 'Play a 2-player game', desc: 'On one device or online.' }] : []),
+      ...(admin ? [{ id: 'admin', title: 'Admin', desc: 'Everyone who has signed in to Blunder Away.' }] : []),
     ] },
   ]
   const MENU = MENU_GROUPS.flatMap((g) => g.items)
@@ -770,6 +774,7 @@ export default function App() {
       </div>
     )
   else if (view === 'bot') page = <HomeBoard boardTheme={settings.board} />
+  else if (view === 'admin' && admin) page = <Suspense fallback={<p>Loading…</p>}><Admin /></Suspense>
   else if (view === 'play' && SHOW_PLAY) page = <Suspense fallback={null}><PlaySection boardTheme={settings.board} /></Suspense>
 
   return (

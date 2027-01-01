@@ -22,7 +22,8 @@ const firebaseConfig = {
   appId: '1:865863835887:web:6f2ed3367931e5f7af3b1a',
 }
 
-const auth = getAuth(initializeApp(firebaseConfig))
+export const app = initializeApp(firebaseConfig)
+const auth = getAuth(app)
 
 // Only for automated tests on a developer's machine: a pretend Firebase.
 if (import.meta.env.VITE_AUTH_EMULATOR) connectAuthEmulator(auth, import.meta.env.VITE_AUTH_EMULATOR)

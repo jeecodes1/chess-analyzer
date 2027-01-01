@@ -143,6 +143,13 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
 .guest-try p { margin: 0 0 10px; }
 .landing-install { margin-top: 22px; }
 
+.blocked-page { max-width: 46ch; margin: 18vh auto 0; padding: 0 24px; }
+
+/* ---------- Admin page ---------- */
+.admin-search { max-width: 360px; margin-bottom: 16px; }
+.admin-users td:first-child { overflow-wrap: anywhere; }
+.admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
 /* ---------- Tablets and phones (below 1280px) ----------
    Tablets get a slim icon rail on the left, phones a tab bar at the bottom.
    Both are the same five tabs; everything else is under "Menu". */
