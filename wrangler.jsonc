@@ -1,7 +1,7 @@
 // Tells Cloudflare how to publish the site: build it, then serve the "dist"
 // folder as plain files. The name must match the Worker in the dashboard.
 {
-  "name": "chess-analyzer",
+  "name": "chess",
   "compatibility_date": "2026-12-17",
   "build": { "command": "npm run build" },
   "assets": { "directory": "./dist" }
