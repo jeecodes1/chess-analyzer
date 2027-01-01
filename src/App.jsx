@@ -7,7 +7,7 @@
 //      variation and rating range). Results are saved, so each game is only
 //      ever checked once.
 import InstallApp, { AndroidDownload } from './components/InstallApp.jsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, SlidersHorizontal } from 'lucide-react'
 import SettingsForm from './components/SettingsForm.jsx'
 import DeviationDetail from './components/DeviationDetail.jsx'
@@ -32,7 +32,6 @@ import TopRepertoires from './components/TopRepertoires.jsx'
 import SuccessRates from './components/SuccessRates.jsx'
 import FrequentMistakes from './components/FrequentMistakes.jsx'
 import Account from './components/Account.jsx'
-import PlaySection from './components/PlaySection.jsx'
 import HomeBoard from './components/HomeBoard.jsx'
 import Drill from './components/Drill.jsx'
 import { applyPageTheme } from './lib/themes.js'
@@ -43,6 +42,10 @@ import './shell.css'
 
 // The 2-player board (same device + online) is archived for now.
 // Set this to true to bring it back; all its code is still here.
+// Loaded only when shown, because it still brings in Supabase (online games
+// and ratings). Ratings also need a Supabase sign-in, which the site no longer
+// has: move them to Firebase before turning this back on.
+const PlaySection = lazy(() => import('./components/PlaySection.jsx'))
 const SHOW_PLAY = false
 
 const DEFAULT_SETTINGS = { themeVersion: 3, theme: 'study', board: 'lamp', site: 'lichess', username: '', max: 1000, depth: 14, mode: 'book', token: '', pgn: '' }
@@ -767,7 +770,7 @@ export default function App() {
       </div>
     )
   else if (view === 'bot') page = <HomeBoard boardTheme={settings.board} />
-  else if (view === 'play' && SHOW_PLAY) page = <PlaySection boardTheme={settings.board} />
+  else if (view === 'play' && SHOW_PLAY) page = <Suspense fallback={null}><PlaySection boardTheme={settings.board} /></Suspense>
 
   return (
     <div className="shell">
