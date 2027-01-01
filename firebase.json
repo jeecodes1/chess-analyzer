@@ -1,5 +1,5 @@
 {
-  "firestore": { "rules": "firestore.rules" },
+  "firestore": { "location": "eur3", "rules": "firestore.rules" },
   "emulators": {
     "auth": { "port": 9099 },
     "firestore": { "port": 8080 },
